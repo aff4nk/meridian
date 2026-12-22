@@ -16,7 +16,7 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="Meridian is a daily geography quiz in the spirit of Wordle. Five geography bee-style questions a day, the same for everyone, climbing from easy to hard. Type one answer each: right answers earn leagues, a near miss gets one more try, and leagues never go down. A ship sails a new voyage every day, shown on a turning globe, and ends in port, off course or on the sea floor. Keep a daily streak, earn bigger ships, and share a short emoji result with the date and the day's leagues.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 220 220'%3E%3Crect x='-10' y='-10' width='220' height='220' rx='44' fill='%2307111f'/%3E%3Ccircle cx='100' cy='100' r='84' fill='none' stroke='%23f1e8d3' stroke-width='12'/%3E%3Cpath d='M100 2v22M100 198v-22M2 100h22M198 100h-22' stroke='%23f1e8d3' stroke-width='10' stroke-linecap='round'/%3E%3Cg transform='rotate%2832 100 100%29'%3E%3Cpath d='M100 22L119 100H81z' fill='%23e0b865'/%3E%3Cpath d='M100 178L119 100H81z' fill='%23f1e8d3'/%3E%3C/g%3E%3Ccircle cx='100' cy='100' r='11' fill='%2307111f' stroke='%23e0b865' stroke-width='6'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 240 240'%3E%3Crect x='-20' y='-20' width='240' height='240' rx='48' fill='%2307111f'/%3E%3Ccircle cx='100' cy='100' r='88' fill='none' stroke='%23f1e8d3' stroke-width='13'/%3E%3Ccircle cx='100' cy='100' r='64' fill='none' stroke='%23f1e8d3' stroke-width='8' opacity='.45'/%3E%3Cpath d='M100 12V188' stroke='%23e0b865' stroke-width='6' opacity='.6'/%3E%3Cg transform='rotate%2870 100 100%29'%3E%3Cpath d='M100 26L118 100H82z' fill='%23e0b865'/%3E%3Cpath d='M100 174L118 100H82z' fill='%23f1e8d3' opacity='.92'/%3E%3C/g%3E%3Ccircle cx='100' cy='100' r='12' fill='%2307111f' stroke='%23e0b865' stroke-width='6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Bricolage+Grotesque:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -1184,6 +1184,10 @@ p,dd,li,.tipbox p,.shipln .sl1{text-wrap:pretty}h1,h2,h3,.rhd{text-wrap:balance}
  .dknav{margin-top:10px}
 }
 @keyframes sheetpop{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+/* v52: one brand mark and one wordmark everywhere */
+.wmt{font:700 14px var(--wide);letter-spacing:.06em;background:linear-gradient(180deg,#fff6d8,#e0b865);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wm{letter-spacing:0!important}
+.swm span{margin:0 .03em!important}
 /* v51 review: flatter reveal, calmer feedback, one close control, clearer hints */
 .res,.res.ok,.res.miss,.res.pass,.res.half{background:none!important;border:0!important;padding:2px 0 0!important;box-shadow:none!important;animation:rise .35s ease both!important}
 @media (min-width:1100px){.q-card>.res{margin-top:4px}}
@@ -1223,9 +1227,9 @@ p,dd,li,.tipbox p,.shipln .sl1{text-wrap:pretty}h1,h2,h3,.rhd{text-wrap:balance}
   <svg class="compass" viewBox="-20 -20 240 240" aria-hidden="true">
    <circle class="d" pathLength="1" cx="100" cy="100" r="88"/>
    <circle class="d" pathLength="1" cx="100" cy="100" r="64" style="animation-delay:.25s;opacity:.45"/>
-   <g class="ticks" stroke="#f1e8d3" stroke-linecap="round"><line x1="100.0" y1="14.0" x2="100.0" y2="26.0" stroke-width="2.6"/><line x1="122.3" y1="16.9" x2="121.0" y2="21.8" stroke-width="1.4"/><line x1="143.0" y1="25.5" x2="140.5" y2="29.9" stroke-width="1.4"/><line x1="160.8" y1="39.2" x2="157.3" y2="42.7" stroke-width="1.4"/><line x1="174.5" y1="57.0" x2="170.1" y2="59.5" stroke-width="1.4"/><line x1="183.1" y1="77.7" x2="178.2" y2="79.0" stroke-width="1.4"/><line x1="186.0" y1="100.0" x2="174.0" y2="100.0" stroke-width="2.6"/><line x1="183.1" y1="122.3" x2="178.2" y2="121.0" stroke-width="1.4"/><line x1="174.5" y1="143.0" x2="170.1" y2="140.5" stroke-width="1.4"/><line x1="160.8" y1="160.8" x2="157.3" y2="157.3" stroke-width="1.4"/><line x1="143.0" y1="174.5" x2="140.5" y2="170.1" stroke-width="1.4"/><line x1="122.3" y1="183.1" x2="121.0" y2="178.2" stroke-width="1.4"/><line x1="100.0" y1="186.0" x2="100.0" y2="174.0" stroke-width="2.6"/><line x1="77.7" y1="183.1" x2="79.0" y2="178.2" stroke-width="1.4"/><line x1="57.0" y1="174.5" x2="59.5" y2="170.1" stroke-width="1.4"/><line x1="39.2" y1="160.8" x2="42.7" y2="157.3" stroke-width="1.4"/><line x1="25.5" y1="143.0" x2="29.9" y2="140.5" stroke-width="1.4"/><line x1="16.9" y1="122.3" x2="21.8" y2="121.0" stroke-width="1.4"/><line x1="14.0" y1="100.0" x2="26.0" y2="100.0" stroke-width="2.6"/><line x1="16.9" y1="77.7" x2="21.8" y2="79.0" stroke-width="1.4"/><line x1="25.5" y1="57.0" x2="29.9" y2="59.5" stroke-width="1.4"/><line x1="39.2" y1="39.2" x2="42.7" y2="42.7" stroke-width="1.4"/><line x1="57.0" y1="25.5" x2="59.5" y2="29.9" stroke-width="1.4"/><line x1="77.7" y1="16.9" x2="79.0" y2="21.8" stroke-width="1.4"/></g>
+   
    <path class="mer" pathLength="1" d="M100 12V188"/>
-   <g class="lt"><text id="cN" x="100" y="-6" class="cn">N</text><text x="206" y="100">E</text><text x="100" y="206">S</text><text x="-6" y="100">W</text></g>
+   
    <g class="needle"><path d="M100 26L118 100H82z" fill="#e0b865"/><path d="M100 174L118 100H82z" fill="#f1e8d3" opacity=".9"/><circle cx="100" cy="100" r="9" fill="#07111f" stroke="#e0b865" stroke-width="4"/></g>
   </svg>
   <h1 class="swm" id="swm" aria-label="Meridian"></h1>
@@ -1236,7 +1240,7 @@ p,dd,li,.tipbox p,.shipln .sl1{text-wrap:pretty}h1,h2,h3,.rhd{text-wrap:balance}
  <canvas class="sglobe" id="sglobe" aria-hidden="true"></canvas>
 </div>
 <div class="wrap">
-<div class="top"><button class="wm" id="goHome" aria-label="Meridian home"><svg class="lg1" viewBox="-10 -10 220 220"><circle cx="100" cy="100" r="88" fill="none" stroke="#f1e8d3" stroke-width="10"/><path d="M100 2v20M100 198v-20M2 100h20M198 100h-20" stroke="#f1e8d3" stroke-width="8" stroke-linecap="round"/><g id="lgN" class="lgn"><path d="M100 22L117 100H83z" fill="#e0b865"/><path d="M100 178L117 100H83z" fill="#f1e8d3"/></g><circle cx="100" cy="100" r="10" fill="#07111f" stroke="#e0b865" stroke-width="5"/></svg>MERIDIAN</button><div class="hb"><button class="ib" id="bProf" aria-label="Your profile" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 3.9-5.4 7-5.4s5.8 1.8 7 5.4"/></svg></button><button class="ib" id="bSnd" aria-label="Sound on or off" hidden></button><button class="ib" id="bHelp" aria-label="How to play">?</button><button class="mbtn" id="bMenu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button></div></div>
+<div class="top"><button class="wm" id="goHome" aria-label="Meridian home"><svg class="lg1" viewBox="-20 -20 240 240" aria-hidden="true"><circle cx="100" cy="100" r="88" fill="none" stroke="#f1e8d3" stroke-width="13"/><circle cx="100" cy="100" r="64" fill="none" stroke="#f1e8d3" stroke-width="8" opacity=".45"/><path d="M100 12V188" stroke="#e0b865" stroke-width="6" opacity=".6"/><g transform="rotate(70 100 100)"><path d="M100 26L118 100H82z" fill="#e0b865"/><path d="M100 174L118 100H82z" fill="#f1e8d3" opacity=".92"/></g><circle cx="100" cy="100" r="12" fill="#07111f" stroke="#e0b865" stroke-width="6"/></svg><span class="wmt">MERIDIAN</span></button><div class="hb"><button class="ib" id="bProf" aria-label="Your profile" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 3.9-5.4 7-5.4s5.8 1.8 7 5.4"/></svg></button><button class="ib" id="bSnd" aria-label="Sound on or off" hidden></button><button class="ib" id="bHelp" aria-label="How to play">?</button><button class="mbtn" id="bMenu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button></div></div>
 <div class="scene" id="scene" aria-hidden="true">
  <div id="stars"></div><i class="shoot"></i><div class="moon" id="moon"></div><div class="amb"><i></i><i></i></div><div class="clouds"><i></i><i></i></div>
  <div class="lands"><div class="far" id="far"></div><div class="mid" id="mid"></div>
@@ -1781,10 +1785,8 @@ function applyTheme(){const k=themeOf(G.dest),T=TH[k];
  $('#mid').innerHTML=midH;
  const tt2=k;$('#fleet').innerHTML=[[1.25,1],[3.25,0],[4.25,1]].map(([cc,fl],j)=>{const bs=boatsFor(cc<2.6?G.from:G.dest);return `<div class="ab${fl?' fl':''}" data-c="${cc}" data-h="12" style="width:${17+((G.day+j)%2)*3}px;bottom:55px;animation-delay:${(-j*1.1).toFixed(1)}s">${bs[(j+G.day)%2]}</div>`}).join('')+seaH;
  $('#route').innerHTML=`${esc(G.from)} <b>→</b> ${esc(G.dest)}`;
- skyAt(vadv()/5);liftAnchor();layout();applyHoliday();lookReady();setMoon();{const n=$('#lgN'),br=Math.round(bearing(G.from,G.dest));if(n)n.style.transform=`rotate(${br}deg)`;setFav(br)}}
-/* the browser tab icon is the same compass as the logo, pointing along today's voyage */
-function setFav(deg){try{let l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}
- l.href='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 220 220'><rect x='-10' y='-10' width='220' height='220' rx='44' fill='#07111f'/><circle cx='100' cy='100' r='84' fill='none' stroke='#f1e8d3' stroke-width='12'/><path d='M100 2v22M100 198v-22M2 100h22M198 100h-22' stroke='#f1e8d3' stroke-width='10' stroke-linecap='round'/><g transform='rotate(${deg} 100 100)'><path d='M100 22L119 100H81z' fill='#e0b865'/><path d='M100 178L119 100H81z' fill='#f1e8d3'/></g><circle cx='100' cy='100' r='11' fill='#07111f' stroke='#e0b865' stroke-width='6'/></svg>`)}catch(e){}}
+ skyAt(vadv()/5);liftAnchor();layout();applyHoliday();lookReady();setMoon()}
+
 
 /* ---------- holidays & seasons ---------- */
 const HOLS={
@@ -2205,7 +2207,7 @@ function openLog(){const r=routeFor(G.day),br=bearing(G.from,G.dest),a=annFor(da
  modal('#mLog',true)}
 
 /* ---- menu, about, privacy, feedback and reports ---- */
-const MAIL='play.meridian@gmail.com',VER='v51';
+const MAIL='play.meridian@gmail.com',VER='v53';
 const MI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IMGIC=MI('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>');const MAPIC=MI('<path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/>'),LISTIC=MI('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>');
 const MICONS={home:MI('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),help:MI('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 3.6"/><path d="M12 16.8v.2"/>'),
@@ -2401,7 +2403,7 @@ function mountSplash(){
  let h='';for(let i=0;i<40;i++){const r=Math.abs(Math.sin(i*12.9898)*43758.5453)%1,r2=Math.abs(Math.sin(i*78.233+3)*24634.6345)%1;h+=`<i class="star" style="left:${(r*100).toFixed(1)}%;top:${(r2*80).toFixed(1)}%;animation-delay:${(r*3).toFixed(1)}s"></i>`}
  $('#sstars').innerHTML=h;
  {const r=routeFor(G.day),br=bearing(G.from,G.dest),pts=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(br/22.5)%16],nm=nmiles(G.from,G.dest),seen=P.played>0||ls.get('meridian.v9.seen');
-  document.querySelector('.compass').style.setProperty('--brg',Math.round(br)+'deg');
+  document.querySelector('.compass').style.setProperty('--brg','70deg');
   {const hr=new Date().getHours(),gr=hr<5?'Good evening':hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';$('#swel').innerHTML=seen?`<span class="sgr">${gr},</span> <b>captain</b>`:'<span class="sgr">Welcome aboard,</span> <b>sailor</b>'}
   $('#sbr').innerHTML=`<span class="sv">${esc(voyCopy(r))}</span><span class="srt">${nb(esc(placeC(G.from)))}&nbsp;→ ${nb(esc(placeC(G.dest)))}</span>`;$('#sst').textContent=dateStr();{const a=annFor(dayDate()),e=$('#sann');if(e){e.textContent=a;e.hidden=!a}}}
  const T=TH[themeOf(G.dest)];$('#sship').innerHTML=SHIPS[rankIdx(P.xp)];$('#sship').style.width=Math.round(SHIP_W[rankIdx(P.xp)]*1.15)+'px';
