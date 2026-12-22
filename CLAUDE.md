@@ -15,7 +15,7 @@ claude.ai artifacts (below). Friends play it daily, so treat every publish as pr
 | `build/` | generated, not committed: `game/index.html`, `studio/index.html` (claude.ai builds), `game.js` (for Node tests) |
 | `tests/` | Node logic tests + Playwright browser tests; `tests/run_all.sh` runs them all |
 | `tools/geo/` | rebuild the map's islands, deserts and ice from Natural Earth (see its README) |
-| `tools/brand/` | regenerate the app icons and the link-preview image from the brand mark |
+| `tools/brand/` | regenerate the app icons and the link-preview images: `og.py` (the game) and `invite.py` (board invites, two ships) |
 | `firestore.rules` | Firestore security rules. The owner pastes these into the Firebase console (Firestore Database → Rules → Publish) |
 | `.github/workflows/pages.yml` | deploys `site/` on every push to `main`; also self-hosts Google's sign-in helper at `/__/auth/` |
 
@@ -24,7 +24,7 @@ claude.ai artifacts (below). Friends play it daily, so treat every publish as pr
 ```
 # edit src/template.html and/or src/questions.js, bump VER in the template (const VER='vNN')
 python3 src/build.py
-bash tests/run_all.sh                 # must be clean: FAILS [], BAD 0, ERRS 0, errs []
+bash tests/run_all.sh > /tmp/suite.txt 2>&1   # ~12 min; must be clean: FAILS [], BAD 0, ERRS 0, errs []
 git add -A && git commit -m "vNN: what changed" && git push    # play-meridian.io updates in about a minute
 ```
 
@@ -59,6 +59,11 @@ Visual checks: `python3 tests/mapgal.py tests/out/maps.png 6,7,8 402x230 mid2,en
   spelling slip or a listed near answer = "one more try" (once per question, the answer is never revealed);
   a different real place is wrong. Practice deck uses the same grader.
 - **Endings.** 5/5 smooth sailing … 0/5 lost at sea; off-course endings wash up in a real nearby port (`endBase`).
+- **Board invites** link to `/join/?crew=ID`, a small page (written by `build.py`) with its own preview picture that
+  forwards into the game, so Messenger and others show the invite picture and fetch a fresh preview per board.
+- **Coming back later.** A tab left open or a phone asleep past midnight starts the new day when it wakes (`dayCheck`);
+  a started puzzle is kept until finished. Another tab's saved progress is picked up (`storage` event). On a shared
+  device, progress belongs to the account it last synced with (`switchOwner`); someone else's is set aside on the device.
 - **Saving.** localStorage (`meridian.v9.*`); signed-in players sync to Firestore `users/{uid}`.
   claude.ai players move to the own site with the "Continue on play-meridian.io" link (`#carry=`).
 

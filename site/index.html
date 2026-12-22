@@ -2031,6 +2031,16 @@ function ladder(ri){const nx=RANKS[ri+1];return `<div class="ladder" aria-label=
 function startPlay(){view='play';render()}
 /* Today's voyage: the title screen before play, the open question mid-voyage, the result after */
 function goToday(){if(allDone()){view='done';render();return}if(G.res.some(r=>r.done)){view='play';render();return}showTitle()}
+/* A tab left open, or a phone asleep, past midnight: when it comes back, today's voyage starts. A puzzle you've begun stays
+   until you finish it, and a result you've just seen stays a few minutes. */
+function reloadP(){const st=ls.get(KP);if(!st)return;Object.keys(P).forEach(k=>delete P[k]);Object.assign(P,{xp:0,played:0},st);P.tips=Object.assign({},P.tips||{})}
+function newDay(){document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on'));const s=$('#splash');if(s)s.remove();reloadP();load();mountScene();view='home';render();layout();showTitle()}
+function dayCheck(){if(!G||dayNum()===G.day)return;if(view==='play'&&G.res.some(r=>r.done)&&!allDone())return;if(view==='done'&&G.fin&&Date.now()-G.fin<6e5)return;newDay()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});addEventListener('pageshow',e=>{if(e.persisted)dayCheck()});addEventListener('focus',()=>dayCheck());
+{const t=setInterval(()=>{if(!document.hidden)dayCheck()},60000);if(t&&t.unref)t.unref()}   /* unref: lets the Node logic tests exit */
+/* Two tabs: when another tab saves progress, this one picks it up (a day finished there shows finished here). */
+addEventListener('storage',e=>{if(e.key===KDK){try{pdSync()}catch(x){}return}if(e.key!==KP||!e.newValue)return;reloadP();
+ if(adoptDay()){const sg=$('#sgo');if(sg)sg.textContent='See result';if(view==='play')view='done';try{mountScene();layout()}catch(x){}render()}else{try{setShip();pdSync()}catch(x){}}});
 let SPLASH0='';function showTitle(){if($('#splash')||!SPLASH0)return;document.body.insertAdjacentHTML('afterbegin',SPLASH0);mountSplash()}
 function home(){if(G.sum&&allDone()){lookReady();if(!$('#anchor')&&!$('#boat').matches('.blown,.wrecked,.sunk'))endScene(false)}const ri=rankIdx(P.xp),r=RANKS[ri],nx=RANKS[ri+1],pct=nx?Math.round(100*(P.xp-r.xp)/(nx.xp-r.xp)):100,fin=allDone(),n=G.res.filter(x=>x.done).length;
  const R=routeFor(G.day),a=annFor(dayDate()),nd=deck().length,cs=curStreak();
@@ -2104,7 +2114,14 @@ async function fbInit(){if(FB)return FB;if(!OWN||!FBCFG)return null;try{const B=
 async function fbSignIn(){if(INAPP&&OWN){openCrews();return}const f=await fbInit();if(!f)return;const p=new f.U.GoogleAuthProvider();try{await f.U.signInWithPopup(f.auth,p)}catch(e){if(e&&/popup/.test(e.code||''))try{await f.U.signInWithRedirect(f.auth,p)}catch(e2){}}}
 async function fbSignOut(){const f=await fbInit();if(f)await f.U.signOut(f.auth);acctUI()}
 const fbRef=()=>FB&&FB.user?FB.F.doc(FB.db,'users',FB.user.uid):null;
-async function fbPull(){const r=fbRef();if(!r)return;try{const s=await FB.F.getDoc(r),c=s.exists()?s.data():null;
+/* A shared device: local progress belongs to the account it last synced with. Someone else signing in gets their own
+   progress (or a fresh start); the first person's is kept on the device for when they sign in again. */
+const KOWN='meridian.owner';
+function switchOwner(uid){const own=ls.get(KOWN);if(!own||own===uid){ls.set(KOWN,uid);return false}
+ ls.set('meridian.stash.'+own,{p:P,deck:ls.get(KDK),d:ls.get(KD)});const mine=ls.get('meridian.stash.'+uid)||{};
+ Object.keys(P).forEach(k=>delete P[k]);Object.assign(P,{xp:0,played:0},mine.p||{});P.tips=Object.assign({},P.tips||{});ls.set(KP,P);ls.set(KDK,mine.deck||[]);ls.set(KD,mine.d||null);ls.set('meridian.stash.'+uid,null);ls.set('meridian.crewcache',null);ls.set(KOWN,uid);
+ try{load();mountScene();layout();render();pdSync()}catch(e){}return true}
+async function fbPull(){const r=fbRef();if(!r)return;switchOwner(FB.user.uid);try{const s=await FB.F.getDoc(r),c=s.exists()?s.data():null;
  if(c&&c.p){const m=mergeP(P,c.p);Object.keys(P).forEach(k=>delete P[k]);Object.assign(P,m);P.tips=Object.assign({},P.tips||{});ls.set(KP,P);
   if(Array.isArray(c.deck)){const d=deck(),have=new Set(d.map(x=>x.a));ls.set(KDK,d.concat(c.deck.filter(x=>!have.has(x.a))));ls.set(KDK,deck())}pdSync();
   if(adoptDay()){const sg=$('#sgo');if(sg)sg.textContent='See result';if(view==='play')view='done';try{mountScene();layout()}catch(e){}}render()}
@@ -2121,7 +2138,7 @@ const myCrews=()=>Array.isArray(P.crews)?P.crews.filter(c=>c&&c.id):[];
 const crewName=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,32);
 const dispName=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,20);
 const newCrewId=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(14));return [...r].map(v=>a[v%a.length]).join('')};
-const crewLink=id=>`${location.origin}/?crew=${id}`;
+const crewLink=id=>`${location.origin}/join/?crew=${id}`;
 /* each board keeps its own name for you; a new board starts from your Google first name */
 function gName(){const u=FB&&FB.user;return dispName(((u&&u.displayName)||'').split(' ')[0])||'Sailor'}
 const nickFor=c=>dispName((c&&c.me)||P.name||gName())||'Sailor';
@@ -2177,10 +2194,12 @@ async function drawCrews(){const b=$('#crewBody');if(!b)return;const X=`<button 
  const inv=ls.get(KINV);
  if(!f.user&&INAPP){const br=IOSD?'Safari':ANDR?'Chrome':'your browser',o=openOut();b.innerHTML=head(inv?'You’re invited':'Friends boards')+`<p class="crp">Google sign-in doesn’t work inside ${esc(INAPP)}’s built-in browser. Open Meridian in ${br} to ${inv?'join the board':'sign in'}.</p>${o?`<div class="acts2"><a class="btn" href="${esc(o)}">Open in ${br}</a><button class="btn ghost" type="button" data-c="copylink">Copy link</button></div>`:`<div class="acts2 one"><button class="btn" type="button" data-c="copylink">Copy link</button></div>`}<p class="crfine" id="crInv">${o?'If nothing opens, use':'Or use'} the menu at the top of this screen to open the page in your browser.</p>`;wire();return}
  if(!f.user){b.innerHTML=head(inv?'You’re invited':'Friends boards')+`<p class="crp">${inv?'A friend invited you to their board. Sign in to join and see who sailed best today.':'Start a private board, share the link, and see who sailed best each day.'}</p><button class="btn" type="button" data-c="signin">Sign in with Google</button><p class="crfine">Boards show the name you pick, your leagues and your streak to the people on them. Nothing else.</p>`;wire();return}
+ if(inv&&!myCrews().some(c=>c.id===inv)&&myCrews().length>=CREWMAX){ls.set(KINV,null);b.innerHTML=head('Board limit')+`<p class="crp">You're on ${CREWMAX} boards, the most you can be on. Leave one, then open the invite link again.</p><button class="btn" type="button" data-c="back">See your boards</button>`;wire();return}
  if(inv&&!myCrews().some(c=>c.id===inv)){let nm='';try{const s=await f.F.getDoc(f.F.doc(f.db,'crews',inv));nm=s.exists()?s.data().name:''}catch(e){}
   if(!nm){ls.set(KINV,null);b.innerHTML=head('Link not found')+`<p class="crp">That invite link doesn't match a board. Ask your friend to send it again.</p><button class="btn" type="button" data-c="home">OK</button>`;wire();return}
   b.innerHTML=head('Join '+esc(nm))+`<p class="crp">See who sailed best each day on <b>${esc(nm)}</b>.</p><label class="crl" for="crN">Your name on this board</label><input id="crN" class="cri" maxlength="20" value="${esc(gName())}" autocomplete="off"><div class="acts2"><button class="btn" type="button" data-c="join">Join board</button><button class="btn ghost" type="button" data-c="noinv">Not now</button></div>${CREWV.err?`<p class="crerr">${esc(CREWV.err)}</p>`:''}`;wire();return}
  const cs=myCrews();
+ if(CREWV.mode==='new'&&cs.length>=CREWMAX){CREWV.mode=null;b.innerHTML=head('Board limit')+`<p class="crp">You're on ${CREWMAX} boards, the most you can be on. Leave one to start another.</p><button class="btn" type="button" data-c="back">See your boards</button>`;wire();return}
  if(!cs.length||CREWV.mode==='new'){b.innerHTML=head(cs.length?'New board':'Friends boards')+`<p class="crp">Start a private board for your friends. Share the link; whoever opens it can join.</p><label class="crl" for="crB">Board name</label><input id="crB" class="cri" maxlength="32" placeholder="e.g. The group chat" autocomplete="off"><label class="crl" for="crN">Your name on this board</label><input id="crN" class="cri" maxlength="20" value="${esc(gName())}" autocomplete="off"><div class="acts2${cs.length?'':' one'}"><button class="btn" type="button" data-c="create">Start board</button>${cs.length?'<button class="btn ghost" type="button" data-c="back">Back</button>':''}</div>${CREWV.err?`<p class="crerr">${esc(CREWV.err)}</p>`:''}<p class="crfine">Got a link from a friend? Just open it.</p>`;wire();return}
  const id=pre?CREWV.tab:boardShell(b,head,wire,cs);
  let ms=null;try{ms=await crewMembers(id)}catch(e){ms=null}
@@ -2242,7 +2261,7 @@ const curStreak=()=>P.last!=null&&P.last>=dayNum()-1?(P.streak||0):0;
 function finish(){if(G.rec)return;G.rec=true;const pos=dayScore().e;
  const n=rightN(),perfect=n===5,before=rankIdx(P.xp),net=pos,nx=Math.max(0,P.xp+net),real=nx-P.xp;
  const again=P.last===G.day;P.xp=nx;P.right=(P.right||0)+n;P.asked=(P.asked||0)+5;if(!again){P.played++;P.ports=(P.ports||0)+(n>=3?1:0);P.perf=(P.perf||0)+(perfect?1:0);P.clues=(P.clues||0)+(G.clue!=null?1:0);P.ends=Object.assign({},P.ends||{});P.ends[OUTS[n].id]=(P.ends[OUTS[n].id]||0)+1}
- if(P.last===G.day-1)P.streak=(P.streak||0)+1;else if(P.last!==G.day)P.streak=1;P.last=G.day;P.best=Math.max(P.best||0,P.streak||1);
+ G.fin=Date.now();if(!(P.last!=null&&G.day<P.last)){if(P.last===G.day-1)P.streak=(P.streak||0)+1;else if(P.last!==G.day)P.streak=1;P.last=G.day}P.best=Math.max(P.best||0,P.streak||1);
  {const H=Object.assign({},P.hist||{});H[G.day]={s:pos,o:G.res.map(r=>(r.o==='half'?'ok':r.o)[0]).join(''),c:G.clue,v:G.res.map(r=>String(r.v||'').slice(0,40)),f:G.from,t:G.dest,e:OUTS[n].id,n:real};const ks=Object.keys(H).map(Number).sort((a,b)=>a-b);while(ks.length>60)delete H[ks.shift()];P.hist=H}
  G.fresh=true;G.sum={net:real,perfect,before,after:rankIdx(P.xp)};ls.set(KP,P);save();applyAdv();fbPush();crewPostAll().catch(()=>{});statCount()}
 
@@ -2280,7 +2299,7 @@ function done(){MAPON=false;if(!G.sum)finish();lookReady();endScene(!!G.fresh);s
  $('#dMap').onclick=openLog;$('#dRev').onclick=openAnswers;{const sl=$('#shipln');if(sl)sl.onclick=openProfile;const pd=$('#pdln');if(pd)pd.onclick=openDeck;const cl=$('#crln');if(cl){cl.onclick=()=>openCrews();crewRow()}}
  $('#cp').onclick=()=>shareScore($('#cp'));$('#shr').onclick=openShare;
  const tick=()=>{const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),x=Math.max(0,m-n),pp=v=>String(v).padStart(2,'0'),e=$('#cd');
-  if(e)e.textContent=`${pp(Math.floor(x/36e5))}:${pp(Math.floor(x/6e4)%60)}:${pp(Math.floor(x/1e3)%60)}`;if(x<1000&&dayNum()!==G.day){view='home';render()}};tick();timer=setInterval(tick,1000);if(G.fresh){G.fresh=false;if(up)setTimeout(celebrate,350)}}
+  if(e)e.textContent=`${pp(Math.floor(x/36e5))}:${pp(Math.floor(x/6e4)%60)}:${pp(Math.floor(x/1e3)%60)}`;if(dayNum()!==G.day){if(e&&!$('#goNew')){e.parentElement.innerHTML='<button class="link" type="button" id="goNew">Today’s voyage is ready</button>';$('#goNew').onclick=newDay}dayCheck()}};tick();timer=setInterval(tick,1000);if(G.fresh){G.fresh=false;if(up)setTimeout(celebrate,350)}}
 /* Your answers: a sheet one tap below the result */
 function openAnswers(){const nd=G.res.filter(r=>r.o==='miss'||r.o==='pass').length;
  $('#ansBody').innerHTML=`<div class="grab" aria-hidden="true"></div><div class="sheeth"><h2>Your answers</h2><button class="xbtn" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -2373,7 +2392,7 @@ function openLog(){const r=routeFor(G.day),br=bearing(G.from,G.dest),a=annFor(da
  modal('#mLog',true)}
 
 /* ---- menu, about, privacy, feedback and reports ---- */
-const MAIL='play.meridian@gmail.com',VER='v60';
+const MAIL='play.meridian@gmail.com',VER='v61';
 const MI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IMGIC=MI('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>');const MAPIC=MI('<path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/>'),LISTIC=MI('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>');
 const MICONS={home:MI('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),help:MI('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 3.6"/><path d="M12 16.8v.2"/>'),
@@ -2409,7 +2428,7 @@ function openAbout(){$('#infoBody').innerHTML=`<h2>About Meridian</h2>
  <button class="btn" data-close type="button">Close</button>`;modal('#mInfo',true)}
 function openPrivacy(){const own=OWN&&FBCFG;$('#infoBody').innerHTML=`<h2>Privacy</h2>
  <p class="lead">No ads, no trackers.${own?' Signing in is optional.':''}</p><ul class="info">
- <li>Your progress, streak, practice deck and settings are stored in this browser, on this device.${own?' If you sign in with Google, your progress, practice deck, the name you pick for boards, and your Google name and email are kept in our database (Google Firebase) so they follow you to other devices. Delete them any time: Menu, then Delete my saved progress.':' Clearing site data or switching devices starts you fresh.'}</li>
+ <li>Your progress, streak, practice deck and settings are stored in this browser, on this device.${own?' If you sign in with Google, your progress, practice deck, the name you pick for boards, and your Google name and email are kept in our database (Google Firebase) so they follow you to other devices. Delete them any time: Menu, then Delete my saved progress. If someone else signs in on this device, your progress is set aside on it for when you sign in again.':' Clearing site data or switching devices starts you fresh.'}</li>
  ${own?`<li>Friends boards: the people on a board you join see the name you pick, your leagues and right or wrong marks for your last two days played, your streak and your total leagues. Leave a board to remove your entry.</li>
  <li>When anyone finishes a voyage, a counter for that day goes up by one. It is one number per day and says nothing about who played.</li>
  <li>Feedback and reports go to our database. Add your email only if you want a reply.</li>

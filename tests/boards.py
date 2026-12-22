@@ -27,7 +27,7 @@ const set0=F.setDoc;F.setDoc=async(r,d,o)=>{if(window.__oldRules&&d&&'pday' in d
 
 def route(rt):
     u = rt.request.url.replace(HOST, '').split('#')[0].split('?')[0] or '/'
-    f = SITE + ('/index.html' if u == '/' else u)
+    f = SITE + (u + 'index.html' if u.endswith('/') else u)
     if os.path.isfile(f):
         ct = {'html': 'text/html', 'js': 'text/javascript', 'png': 'image/png', 'webmanifest': 'application/manifest+json'}.get(f.rsplit('.', 1)[-1], 'application/octet-stream')
         rt.fulfill(status=200, body=open(f, 'rb').read(), headers={'content-type': ct})
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     b = launch(p); ctx = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=2, service_workers='block')
     ctx.route(HOST + '/**', route)
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(HOST + '/#crew=' + CREW); pg.evaluate(MOCK)
+    pg.goto(HOST + '/join/?crew=' + CREW); pg.wait_for_url(HOST + '/**'); pg.wait_for_timeout(300); pg.evaluate(MOCK)
     ok('invite remembered, link cleared', pg.evaluate(f"ls.get(KINV)==='{CREW}'&&!location.hash"))
     pg.evaluate("ls.set(KS,1)"); pg.wait_for_timeout(3200)
     pg.evaluate("document.getElementById('sgo').click()"); pg.wait_for_timeout(1800)
@@ -105,6 +105,7 @@ with sync_playwright() as p:
     ok('reposting keeps both names', pg.evaluate("window.__db['crews/'+%r+'/members/me'].name" % fam) == 'Bhai' and pg.evaluate("window.__db['crews/%s/members/me'].name" % CREW) == 'Captain Affan')
     ok('new board created and joined', pg.evaluate("myCrews().length") == 2 and 'Family' in pg.evaluate("document.getElementById('crewBody').innerText"))
     ok('invite link copied or shown', 'crew=' in pg.evaluate("document.getElementById('crInv').innerText") or 'copied' in pg.evaluate("document.getElementById('crInv').innerText"))
+    ok('invite links use the invite page', pg.evaluate("crewLink('abc')").endswith('/join/?crew=abc'))
     pg.screenshot(path=f'{OUT}/board_6_two.png')
     pg.evaluate("[...document.querySelectorAll('#crewBody .crtab')].find(e=>e.textContent==='hunties').click()"); pg.wait_for_timeout(700)
     ok('tabs switch boards', 'Annie' in pg.evaluate("document.getElementById('crList').innerText"))
