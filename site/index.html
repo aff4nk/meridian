@@ -1410,7 +1410,8 @@ const KP='meridian.v9.p',KD='meridian.v17.daily',KS='meridian.v9.seen';
 function mergeP(a,b){a=a||{};b=b||{};const o=Object.assign({},b,a);for(const k of ['xp','played','ports','right','asked','perf','clues','best'])o[k]=Math.max(a[k]||0,b[k]||0);
  const la=a.last==null?-1:a.last,lb=b.last==null?-1:b.last;if(lb>la){o.last=b.last;o.streak=b.streak}else{o.last=a.last;o.streak=a.streak}
  o.hist=Object.assign({},b.hist||{},a.hist||{});o.ends={};for(const k of new Set([...Object.keys(a.ends||{}),...Object.keys(b.ends||{})]))o.ends[k]=Math.max((a.ends||{})[k]||0,(b.ends||{})[k]||0);
- o.tips=Object.assign({},b.tips||{},a.tips||{});o.paint=a.paint||b.paint;o.name=a.name||b.name;{o.left=Object.assign({},b.left||{});for(const[k,t]of Object.entries(a.left||{}))o.left[k]=Math.max(t,o.left[k]||0);
+ o.tips=Object.assign({},b.tips||{},a.tips||{});o.paint=a.paint||b.paint;
+ {o.dkx=Object.assign({},b.dkx||{});for(const[k,t]of Object.entries(a.dkx||{}))o.dkx[k]=Math.max(t,o.dkx[k]||0);const ks=Object.keys(o.dkx);if(ks.length>300)ks.sort((x,y)=>o.dkx[x]-o.dkx[y]).slice(0,ks.length-300).forEach(k=>delete o.dkx[k])}o.name=a.name||b.name;{o.left=Object.assign({},b.left||{});for(const[k,t]of Object.entries(a.left||{}))o.left[k]=Math.max(t,o.left[k]||0);
   const m=new Map();[...(b.crews||[]),...(a.crews||[])].forEach(c=>{if(!c||!c.id)return;const x=m.get(c.id);if(!x||(c.mt||0)>=(x.mt||0))m.set(c.id,c)});
   o.crews=[...m.values()].filter(c=>!(o.left[c.id]>(c.mt||0))).slice(-8)}return o}
 const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64u=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
@@ -2074,8 +2075,11 @@ function play(){if(G.idx>=5){view='done';return render()}const i=(G.look!=null&&
   g.addEventListener('focus',()=>{if(FINE)return;document.body.classList.add('typing');scrollTo({top:0,behavior:'instant'});[60,300,650].forEach(t=>setTimeout(()=>{if(document.activeElement===g)fitTyping()},t))});
   g.addEventListener('blur',()=>setTimeout(()=>document.body.classList.remove('typing'),200))}}
 const KDK='meridian.deck';
-function deck(){const d=ls.get(KDK);return Array.isArray(d)?d.filter(x=>QS.some(q=>q.ans===x.a)):[]}
-function deckAdd(q){const d=deck().filter(x=>x.a!==q.ans);d.push({a:q.ans,day:G.day,seen:0});ls.set(KDK,d.slice(-200))}
+/* a card you remove is remembered (P.dkx, synced), so another device's copy can't bring it back; missing it again later re-adds it */
+function deck(){const d=ls.get(KDK),x=(P&&P.dkx)||{};return Array.isArray(d)?d.filter(c=>QS.some(q=>q.ans===c.a)&&!(x[c.a]>(c.t||0))):[]}
+function deckAdd(q){const d=deck().filter(x=>x.a!==q.ans);d.push({a:q.ans,day:G.day,seen:0,t:Date.now()});ls.set(KDK,d.slice(-200))}
+function deckRemove(a){P.dkx=Object.assign({},P.dkx||{},{[a]:Date.now()});ls.set(KP,P);ls.set(KDK,deck().filter(x=>x.a!==a));fbPush();pdSync()}
+function pdSync(){const e=$('#pdln');if(e){const nd=deck().length;if(!nd)e.remove();else e.querySelector('.sl1').innerHTML=`<b>Practice</b> · ${nd} question${nd>1?'s':''} to retry`}if(view==='home')home()}
 function openDeck(){let d=deck(),k=0,st=null,typed='';const draw=()=>{d=deck();const b=$('#deckBody');if(!d.length){b.innerHTML=`<h2>Practice deck</h2><p class="dkempty">All clear. Questions you miss, nearly get or give up on land here for another go.</p><button class="btn" data-close>Done</button>`;return}
   k=k%d.length;const q=QS.find(x=>x.ans===d[k].a);if(!q){ls.set(KDK,d.filter(x=>x.a!==d[k].a));return draw()}
   const lab={ok:'Correct',half:'So close',miss:'Not quite',pass:'The answer'};
@@ -2083,7 +2087,7 @@ function openDeck(){let d=deck(),k=0,st=null,typed='';const draw=()=>{d=deck();c
   ${st?`<div class="dkb"><button class="btn ghost" id="dkx" type="button">Remove card</button><button class="btn" id="dkn" type="button">Next card</button></div>`:`<div class="dknav"><button class="link" id="dkp" type="button">‹ Previous</button><button class="link" id="dks" type="button">Skip ›</button></div>`}<p class="dktip">Cards stay in your deck until you remove them.</p>`;
   if(!st){$('#dkf').onsubmit=e=>{e.preventDefault();const v=$('#dkg').value;if(!letters(v)){$('#dkg').classList.remove('shake');void $('#dkg').offsetWidth;$('#dkg').classList.add('shake');return}typed=v;{const g=gradeWhy(v,q);st=g.o==='ok'?'ok':g.o==='near'?'half':'miss'}SFX&&SFX[st==='ok'?'ok':st==='half'?'half':'miss']&&SFX[st==='ok'?'ok':st==='half'?'half':'miss']();draw()};
    $('#dkr').onclick=()=>{typed='';st='pass';draw()};$('#dks').onclick=()=>{k++;draw()};$('#dkp').onclick=()=>{k=(k-1+d.length)%d.length;draw()};if(FINE)setTimeout(()=>{const g=$('#dkg');if(g)g.focus({preventScroll:true})},60)}
-  else{$('#dkn').onclick=()=>{st=null;typed='';k++;draw()};$('#dkx').onclick=()=>{ls.set(KDK,deck().filter(x=>x.a!==q.ans));st=null;typed='';draw();if(view==='home')home()}}};
+  else{$('#dkn').onclick=()=>{st=null;typed='';k++;draw()};$('#dkx').onclick=()=>{deckRemove(q.ans);st=null;typed='';draw()}}};
  draw();modal('#mDeck',true)}
 function answer(v,force){const i=G.idx,q=G.qs[i];if(!q||G.res[i].done)return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
  if(v===null&&G.res.filter(x=>x.o==='pass').length>=MAXPASS)return;
@@ -2102,9 +2106,9 @@ async function fbSignOut(){const f=await fbInit();if(f)await f.U.signOut(f.auth)
 const fbRef=()=>FB&&FB.user?FB.F.doc(FB.db,'users',FB.user.uid):null;
 async function fbPull(){const r=fbRef();if(!r)return;try{const s=await FB.F.getDoc(r),c=s.exists()?s.data():null;
  if(c&&c.p){const m=mergeP(P,c.p);Object.keys(P).forEach(k=>delete P[k]);Object.assign(P,m);P.tips=Object.assign({},P.tips||{});ls.set(KP,P);
-  if(Array.isArray(c.deck)){const d=deck(),have=new Set(d.map(x=>x.a));ls.set(KDK,d.concat(c.deck.filter(x=>!have.has(x.a))))}
+  if(Array.isArray(c.deck)){const d=deck(),have=new Set(d.map(x=>x.a));ls.set(KDK,d.concat(c.deck.filter(x=>!have.has(x.a))));ls.set(KDK,deck())}pdSync();
   if(adoptDay()){const sg=$('#sgo');if(sg)sg.textContent='See result';if(view==='play')view='done';try{mountScene();layout()}catch(e){}}render()}
- fbPush();crewPostAll().catch(()=>{})}catch(e){console.warn('sync',e)}}
+ fbPush();crewPostAll().catch(()=>{}).then(()=>{const cs=myCrews();if(cs.length)return crewMembers(crewTab(cs))}).catch(()=>{})}catch(e){console.warn('sync',e)}}
 let fbPT=0;function fbPush(){const r=fbRef();if(!r)return;clearTimeout(fbPT);fbPT=setTimeout(()=>{try{FB.F.setDoc(r,{p:JSON.parse(JSON.stringify(P)),deck:deck().slice(-200),updated:FB.F.serverTimestamp()}).catch(()=>{})}catch(e){}},800)}
 async function fbForget(){const r=fbRef();if(!r)return;for(const c of myCrews())try{await FB.F.deleteDoc(FB.F.doc(FB.db,'crews',c.id,'members',FB.user.uid))}catch(e){}P.crews=[];ls.set(KP,P);try{await FB.F.deleteDoc(r)}catch(e){}await fbSignOut()}
 async function fbReport(o){const f=await fbInit();if(!f)throw new Error('offline');const u=f.user;
@@ -2141,7 +2145,13 @@ async function crewJoin(id,name,nick){const f=await fbInit();if(!f||!f.user)thro
  P.crews=myCrews().filter(c=>c.id!==id).concat([{id,name:crewName(name),me:nick,mt:Date.now()}]).slice(-CREWMAX);if(P.left)delete P.left[id];ls.set(KP,P);ls.set(KCRW,id);fbPush();return id}
 async function crewLeave(id){const f=await fbInit();if(f&&f.user)try{await f.F.deleteDoc(f.F.doc(f.db,'crews',id,'members',f.user.uid))}catch(e){}
  P.crews=myCrews().filter(c=>c.id!==id);P.left=Object.assign({},P.left||{},{[id]:Date.now()});ls.set(KP,P);fbPush()}
-async function crewMembers(id){const f=await fbInit();if(!f||!f.user)return null;const q=await f.F.getDocs(f.F.collection(f.db,'crews',id,'members')),d=dayNum();
+/* the last board you loaded today, so it shows at once and refreshes underneath */
+const KCC='meridian.crewcache';
+const ccGet=id=>{const c=ls.get(KCC),x=c&&c[id];return x&&x.d===dayNum()&&Array.isArray(x.ms)?x.ms:null};
+function ccSet(id,ms){const c=Object.assign({},ls.get(KCC)||{});c[id]={d:dayNum(),ms};for(const k of Object.keys(c))if(!myCrews().some(x=>x.id===k))delete c[k];ls.set(KCC,c)}
+const crewTab=cs=>cs.some(c=>c.id===CREWV.tab)?CREWV.tab:(cs.some(c=>c.id===ls.get(KCRW))?ls.get(KCRW):cs[cs.length-1].id);
+async function crewMembers(id){const ms=await crewFetch(id);if(ms)ccSet(id,ms);return ms}
+async function crewFetch(id){const f=await fbInit();if(!f||!f.user)return null;const q=await f.F.getDocs(f.F.collection(f.db,'crews',id,'members')),d=dayNum();
  const full=o=>typeof o==='string'&&o.length===5;
  return q.docs.map(x=>Object.assign({uid:x.id},x.data())).map(m=>{const r=m.day===d&&full(m.o)?{t:m.today,o:m.o}:m.pday===d&&full(m.po)?{t:m.ptoday,o:m.po}:null;
   return Object.assign(m,{played:!!r,today:r?sc100(r.t):0,o:r?r.o:'',streak:m.day>=d-1?(m.streak||0):0,me:m.uid===f.user.uid})})
@@ -2161,8 +2171,9 @@ async function openCrews(mode){CREWV.mode=mode||null;CREWV.err='';modal('#mCrew'
 async function drawCrews(){const b=$('#crewBody');if(!b)return;const X=`<button class="xbtn" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`,head=t=>`<div class="sheeth"><h2>${t}</h2>${X}</div>`;
  const wire=()=>{b.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>crewAct(e.dataset.c,e))};
  if(!OWN){b.innerHTML=head('Friends boards')+`<p class="crp">Friends boards live on ${esc((NEWSITE||'').replace(/^https?:\/\//,''))}: start one, share the link, and see who sailed best today.</p>${NEWSITE?`<a class="btn" href="${NEWSITE}/#carry=${b64u(JSON.stringify({v:1,p:P,deck:deck(),d:ls.get(KD)}))}" target="_blank" rel="noopener">Continue on ${esc(NEWSITE.replace(/^https?:\/\//,''))}</a><p class="crfine">Your leagues, ship and streak come with you.</p>`:''}`;wire();return}
+ let pre=false;{const cs0=myCrews(),i0=ls.get(KINV);if(cs0.length&&!CREWV.mode&&!(i0&&!cs0.some(c=>c.id===i0))&&ccGet(crewTab(cs0))){boardShell(b,head,wire,cs0);pre=true}}
  const f=await fbInit();
- if(!f){b.innerHTML=head('Friends boards')+`<p class="crp">Friends boards need a connection. Try again in a moment.</p>`;wire();return}
+ if(!f){if(!pre)b.innerHTML=head('Friends boards')+`<p class="crp">Friends boards need a connection. Try again in a moment.</p>`;wire();return}
  const inv=ls.get(KINV);
  if(!f.user&&INAPP){const br=IOSD?'Safari':ANDR?'Chrome':'your browser',o=openOut();b.innerHTML=head(inv?'You’re invited':'Friends boards')+`<p class="crp">Google sign-in doesn’t work inside ${esc(INAPP)}’s built-in browser. Open Meridian in ${br} to ${inv?'join the board':'sign in'}.</p>${o?`<div class="acts2"><a class="btn" href="${esc(o)}">Open in ${br}</a><button class="btn ghost" type="button" data-c="copylink">Copy link</button></div>`:`<div class="acts2 one"><button class="btn" type="button" data-c="copylink">Copy link</button></div>`}<p class="crfine" id="crInv">${o?'If nothing opens, use':'Or use'} the menu at the top of this screen to open the page in your browser.</p>`;wire();return}
  if(!f.user){b.innerHTML=head(inv?'You’re invited':'Friends boards')+`<p class="crp">${inv?'A friend invited you to their board. Sign in to join and see who sailed best today.':'Start a private board, share the link, and see who sailed best each day.'}</p><button class="btn" type="button" data-c="signin">Sign in with Google</button><p class="crfine">Boards show the name you pick, your leagues and your streak to the people on them. Nothing else.</p>`;wire();return}
@@ -2171,14 +2182,17 @@ async function drawCrews(){const b=$('#crewBody');if(!b)return;const X=`<button 
   b.innerHTML=head('Join '+esc(nm))+`<p class="crp">See who sailed best each day on <b>${esc(nm)}</b>.</p><label class="crl" for="crN">Your name on this board</label><input id="crN" class="cri" maxlength="20" value="${esc(gName())}" autocomplete="off"><div class="acts2"><button class="btn" type="button" data-c="join">Join board</button><button class="btn ghost" type="button" data-c="noinv">Not now</button></div>${CREWV.err?`<p class="crerr">${esc(CREWV.err)}</p>`:''}`;wire();return}
  const cs=myCrews();
  if(!cs.length||CREWV.mode==='new'){b.innerHTML=head(cs.length?'New board':'Friends boards')+`<p class="crp">Start a private board for your friends. Share the link; whoever opens it can join.</p><label class="crl" for="crB">Board name</label><input id="crB" class="cri" maxlength="32" placeholder="e.g. The group chat" autocomplete="off"><label class="crl" for="crN">Your name on this board</label><input id="crN" class="cri" maxlength="20" value="${esc(gName())}" autocomplete="off"><div class="acts2${cs.length?'':' one'}"><button class="btn" type="button" data-c="create">Start board</button>${cs.length?'<button class="btn ghost" type="button" data-c="back">Back</button>':''}</div>${CREWV.err?`<p class="crerr">${esc(CREWV.err)}</p>`:''}<p class="crfine">Got a link from a friend? Just open it.</p>`;wire();return}
- const id=cs.some(c=>c.id===CREWV.tab)?CREWV.tab:(cs.some(c=>c.id===ls.get(KCRW))?ls.get(KCRW):cs[cs.length-1].id),cur=cs.find(c=>c.id===id);CREWV.tab=id;
+ const id=pre?CREWV.tab:boardShell(b,head,wire,cs);
+ let ms=null;try{ms=await crewMembers(id)}catch(e){ms=null}
+ const L=$('#crList');if(!L||CREWV.tab!==id)return;
+ if(!ms){if(!ccGet(id))L.innerHTML=`<p class="crp">Couldn't load the board. Check your connection and try again.</p>`;return}
+ paintBoard(ms)}
+function boardShell(b,head,wire,cs){const id=crewTab(cs),cur=cs.find(c=>c.id===id);CREWV.tab=id;
  b.innerHTML=head(esc(cur.name))+(cs.length>1?`<div class="crtabs" role="tablist">${cs.map(c=>`<button type="button" role="tab" aria-selected="${c.id===id}" class="crtab${c.id===id?' on':''}" data-c="tab" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div>`:'')+`<p class="crsub mono">Today · ${esc(shareDate())} · ${esc(G.from)} → ${esc(G.dest)}</p><div id="crList" class="crlist"><p class="crp">Loading the board…</p></div>
   <div class="acts2 one"><button class="btn" type="button" data-c="invite">Invite friends</button></div><p class="crfine" id="crInv" aria-live="polite"></p>
   <p class="crlinks"><button class="link" type="button" data-c="rename">Your name here: ${esc(nickFor(cur))}</button> · <button class="link" type="button" data-c="new">New board</button> · <button class="link" type="button" data-c="leave">Leave board</button></p>`;
- wire();
- let ms=null;try{ms=await crewMembers(id)}catch(e){ms=null}
- const L=$('#crList');if(!L||CREWV.tab!==id)return;
- if(!ms){L.innerHTML=`<p class="crp">Couldn't load the board. Check your connection and try again.</p>`;return}
+ wire();const c=ccGet(id);if(c)paintBoard(c);return id}
+function paintBoard(ms){const L=$('#crList');if(!L)return;
  const all=CREWV.view==='all',sailed=ms.filter(m=>m.played).length,dot=c=>`<i class="crd ${c==='o'?'ok':c==='m'?'miss':c==='p'?'pass':''}"></i>`;let rk=0,last=null;
  const rows=all?ms.slice().sort((a,b)=>(b.xp-a.xp)||(b.streak-a.streak)||String(a.name).localeCompare(String(b.name))):ms;
  const ship=m=>RANKS[rankIdx(Math.max(0,m.xp||0))].ship,nm=m=>`<span class="crn"><span class="crnm">${esc(m.name)}${m.me?' <em>you</em>':''}</span><small class="crlv">${esc(ship(m))} · ${all?`ship ${rankIdx(Math.max(0,m.xp||0))+1} of ${RANKS.length}`:`${(m.xp||0).toLocaleString()} leagues`}</small></span>`;
@@ -2213,10 +2227,11 @@ async function copyTo(t){try{await navigator.clipboard.writeText(t);return true}
 function crewRow(){const e=$('#crln');if(!e)return;const s=e.querySelector('.sl1'),n=myCrews().length;
  s.innerHTML=n&&FB&&FB.user?`<b>${esc((myCrews().find(c=>c.id===ls.get(KCRW))||myCrews()[n-1]).name)}</b> · See today's board`:n?`<b>Friends boards</b> · Sign in to see today's`:`<b>Play with friends</b> · Start a board`;if(n&&FB&&FB.user)crewLine()}
 async function crewLine(){const e=$('#crln');if(!e||!OWN)return;const cs=myCrews();if(!cs.length||!(FB&&FB.user))return;
- const id=cs.some(c=>c.id===ls.get(KCRW))?ls.get(KCRW):cs[cs.length-1].id,c=cs.find(x=>x.id===id);let ms=null;try{ms=await crewMembers(id)}catch(x){}
- if(!ms||!$('#crln'))return;const sailed=ms.filter(m=>m.played),me=sailed.findIndex(m=>m.me);
- const pos=me<0?null:1+sailed.filter(m=>m.today>sailed[me].today).length;
- e.querySelector('.sl1').innerHTML=`<b>${esc(c.name)}</b> · ${pos?`you're ${ordinal(pos)} of ${sailed.length} so far`:`${sailed.length} of ${ms.length} sailed today`}`}
+ const id=cs.some(c=>c.id===ls.get(KCRW))?ls.get(KCRW):cs[cs.length-1].id,c=cs.find(x=>x.id===id);
+ const paint=ms=>{const e=$('#crln');if(!ms||!e)return;const sailed=ms.filter(m=>m.played),me=sailed.findIndex(m=>m.me);
+  const pos=me<0?null:1+sailed.filter(m=>m.today>sailed[me].today).length;
+  e.querySelector('.sl1').innerHTML=`<b>${esc(c.name)}</b> · ${pos?`you're ${ordinal(pos)} of ${sailed.length} so far`:`${sailed.length} of ${ms.length} sailed today`}`};
+ paint(ccGet(id));let ms=null;try{ms=await crewMembers(id)}catch(x){}paint(ms)}
 /* an anonymous count of finished voyages per day: one number, nothing about who */
 async function statCount(){if(!OWN)return;const d=dayNum();if(G.day!==d||ls.get('meridian.counted')===d)return;ls.set('meridian.counted',d);const f=await fbInit();if(!f)return;
  try{await f.F.setDoc(f.F.doc(f.db,'stats',String(d)),{n:f.F.increment(1)},{merge:true})}catch(e){}}
@@ -2358,7 +2373,7 @@ function openLog(){const r=routeFor(G.day),br=bearing(G.from,G.dest),a=annFor(da
  modal('#mLog',true)}
 
 /* ---- menu, about, privacy, feedback and reports ---- */
-const MAIL='play.meridian@gmail.com',VER='v59';
+const MAIL='play.meridian@gmail.com',VER='v60';
 const MI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IMGIC=MI('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>');const MAPIC=MI('<path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/>'),LISTIC=MI('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>');
 const MICONS={home:MI('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),help:MI('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 3.6"/><path d="M12 16.8v.2"/>'),

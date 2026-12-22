@@ -117,6 +117,23 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'));openPrivacy()"); pg.wait_for_timeout(300)
     pt = pg.evaluate("document.getElementById('infoBody').innerText")
     ok('privacy describes boards and the count, not claude.ai', 'Friends boards' in pt and 'counter' in pt and 'claude.ai' not in pt)
+    # boards show the last loaded copy at once, even while the network is slow
+    ok('board cached after loading', pg.evaluate("!!ccGet(myCrews()[0].id)"))
+    pg.evaluate("document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'));window.__g0=FB.F.getDocs;FB.F.getDocs=(...a)=>new Promise(r=>setTimeout(()=>r(window.__g0(...a)),4000));openCrews()"); pg.wait_for_timeout(250)
+    ok('board appears instantly from the last load', pg.evaluate("document.querySelectorAll('#crList .crr').length") >= 1)
+    pg.wait_for_timeout(4300); pg.evaluate("FB.F.getDocs=window.__g0;0")
+    # practice deck: a removed card stays removed even when the cloud copy still has it, and the count updates
+    a0, a1 = pg.evaluate("[QS[0].ans,QS[1].ans]")
+    pg.evaluate("([a,b])=>{document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'));ls.set(KDK,[{a,day:1,seen:0},{a:b,day:1,seen:0}]);window.__db['users/me']={p:JSON.parse(JSON.stringify(P)),deck:[{a,day:1,seen:0},{a:b,day:1,seen:0}]};view='done';render()}", [a0, a1]); pg.wait_for_timeout(400)
+    ok('result screen says 2 to retry', '2 questions to retry' in pg.evaluate("($('#pdln')||{}).textContent||''"))
+    pg.evaluate("a=>deckRemove(a)", a0); pg.wait_for_timeout(200)
+    ok('count updates after removing a card', '1 question to retry' in pg.evaluate("($('#pdln')||{}).textContent||''"))
+    pg.evaluate("fbPull()"); pg.wait_for_timeout(1200)
+    ok('removed card stays removed after syncing', pg.evaluate("deck().map(x=>x.a)") == [a1], str(pg.evaluate("deck().map(x=>x.a)")))
+    pg.evaluate("a=>deckRemove(a)", a1); pg.wait_for_timeout(200)
+    ok('last card removed: the practice line goes away', not pg.evaluate("!!$('#pdln')"))
+    pg.evaluate("deckAdd(QS[0])")
+    ok('missing it again later brings it back', pg.evaluate("deck().map(x=>x.a)") == [a0])
     ok('no page errors', not errs, str(errs))
     # an invite opened inside Messenger's built-in browser: Google refuses sign-in there, so we point to Safari
     MUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 [FBAN/MessengerForiOS;FBAV/480.0.0.40.108;FBBV/1;FBDV/iPhone15,2;FBMD/iPhone;FBSN/iOS;FBSV/18.1;FBSS/3;FBCR/;FBID/phone;FBLC/en_US;FBOP/5]'
