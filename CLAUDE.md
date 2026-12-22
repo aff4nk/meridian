@@ -36,6 +36,11 @@ Then republish the two claude.ai artifacts with the Artifact tools (`publish_fil
 | public game | `0cd88f4d-0c08-4965-9a35-50cf1e0012a8` | `Meridian · Daily Geography Bee` | `index.html` ← `build/game/index.html` (and `og.png` ← `site/og.png` when it changes) |
 | owner Studio | `328bbd2e-fe91-43ca-ac24-5d69dd2e98a4` | `Meridian Studio · owner build` | `index.html` ← `build/studio/index.html` |
 
+Adding questions: append rows to `src/questions.js` with a clue each, rebuild, then `NEWN=<how many> node tests/new_questions.js`
+(must say "no problems": every alternative accepted, near answers nudged, no answer accepted for another question)
+and `node tests/schedule.js` (firstRepeatDay should go up). Days already played are pinned in `PIN`, so new questions only
+change future days.
+
 Test setup on a fresh machine: `pip install -r tests/requirements.txt && python -m playwright install chromium && (cd tests && npm install)`.
 Visual checks: `python3 tests/mapgal.py tests/out/maps.png 6,7,8 402x230 mid2,end5` renders maps for days/states.
 
