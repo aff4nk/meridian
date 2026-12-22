@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Each player's saved progress: only they can read or change it.
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['p', 'deck', 'updated'])
+        && request.resource.size() < 200000;
+    }
+
+    // Reports and feedback: anyone can send one; nobody can read them from the game.
+    // Read them in the Firebase console (Firestore Database > reports).
+    match /reports/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['subj', 'body', 'reason', 'email', 'uid', 'ver', 'day', 'created'])
+        && request.resource.data.body is string && request.resource.data.body.size() <= 4000
+        && request.resource.data.subj is string && request.resource.data.subj.size() <= 200
+        && (request.resource.data.email == null || (request.resource.data.email is string && request.resource.data.email.size() <= 200))
+        && (request.resource.data.uid == null || (request.auth != null && request.resource.data.uid == request.auth.uid))
+        && request.resource.data.created == request.time;
+      allow read, update, delete: if false;
+    }
+  }
+}
