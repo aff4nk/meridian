@@ -24,13 +24,25 @@ jobs:
         # Served at /__/auth/ on our own domain so Google's account picker says play-meridian.io,
         # not the Firebase project address. Extensionless pages are saved as .html, which Pages serves without the extension.
         run: |
-          set -euo pipefail
+          set -uo pipefail
           P=https://meridian-a0692.firebaseapp.com
           mkdir -p __/auth __/firebase
-          for f in handler iframe links; do curl -fsSL --retry 3 "$P/__/auth/$f" -o "__/auth/$f.html"; done
-          for f in handler.js experiments.js iframe.js links.js; do curl -fsSL --retry 3 "$P/__/auth/$f" -o "__/auth/$f"; done
-          curl -fsSL --retry 3 "$P/__/firebase/init.json" -o __/firebase/init.json
+          get() { c=$(curl -sSL --retry 3 -o "$2" -w '%{http_code}' "$P/$1"); echo "$1 -> $c"; [ "$c" = 200 ] || { rm -f "$2"; return 1; }; }
+          ok=1
+          get __/auth/handler __/auth/handler.html || ok=0
+          get __/auth/handler.js __/auth/handler.js || ok=0
+          get __/auth/iframe __/auth/iframe.html || ok=0
+          get __/auth/iframe.js __/auth/iframe.js || ok=0
+          get __/auth/experiments.js __/auth/experiments.js || true   # optional
+          get __/auth/links __/auth/links.html || true                # email-link sign-in only
+          get __/auth/links.js __/auth/links.js || true
+          if ! get __/firebase/init.json __/firebase/init.json; then
+            # Firebase serves this only when Hosting is set up; it is just the public web config.
+            printf '%s' '{"apiKey":"AIzaSyD-6ixwJ2k1L5mTtfhSP5fft6k57F8vLtQ","appId":"1:647593198396:web:f288dd6fdef09b5bffd439","authDomain":"meridian-a0692.firebaseapp.com","messagingSenderId":"647593198396","projectId":"meridian-a0692","storageBucket":"meridian-a0692.firebasestorage.app"}' > __/firebase/init.json
+            echo "init.json written from the web config"
+          fi
           ls -la __/auth __/firebase
+          [ "$ok" = 1 ]
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
