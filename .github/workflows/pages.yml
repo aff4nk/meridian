@@ -26,6 +26,7 @@ jobs:
         run: |
           set -uo pipefail
           P=https://meridian-a0692.firebaseapp.com
+          cd site
           mkdir -p __/auth __/firebase
           get() { c=$(curl -sSL --retry 3 -o "$2" -w '%{http_code}' "$P/$1"); echo "$1 -> $c"; [ "$c" = 200 ] || { rm -f "$2"; return 1; }; }
           ok=1
@@ -46,7 +47,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v4
       - name: Check the sign-in helper is served as a web page

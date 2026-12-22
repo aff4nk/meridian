@@ -1,0 +1,9 @@
+{
+  "name": "meridian-tests",
+  "private": true,
+  "description": "Fonts for the screenshot tests (so text renders as it does in the real game).",
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.0.0",
+    "@fontsource-variable/unbounded": "^5.0.0"
+  }
+}

@@ -1,0 +1,7 @@
+build/
+tests/out/
+tests/node_modules/
+tools/geo/data/
+tools/brand/og.html
+__pycache__/
+*.pyc
