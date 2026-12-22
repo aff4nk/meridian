@@ -1938,7 +1938,7 @@ function answer(v,force){const i=G.idx,q=G.qs[i];if(!q||G.res[i].done)return;if(
 let FB=null;
 async function fbInit(){if(FB)return FB;if(!OWN||!FBCFG)return null;try{const B='https://www.gstatic.com/firebasejs/10.12.2/';
  const [A,U,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
- const app=A.initializeApp(FBCFG),auth=U.getAuth(app),db=F.getFirestore(app);FB={auth,db,U,F,user:null};
+ const app=A.initializeApp(Object.assign({},FBCFG,{authDomain:location.hostname})),auth=U.getAuth(app),db=F.getFirestore(app);FB={auth,db,U,F,user:null};
  U.onAuthStateChanged(auth,u=>{FB.user=u||null;if(u)fbPull();acctUI()});return FB}catch(e){console.warn('Firebase unavailable',e);return null}}
 async function fbSignIn(){const f=await fbInit();if(!f)return;const p=new f.U.GoogleAuthProvider();try{await f.U.signInWithPopup(f.auth,p)}catch(e){if(e&&/popup/.test(e.code||''))try{await f.U.signInWithRedirect(f.auth,p)}catch(e2){}}}
 async function fbSignOut(){const f=await fbInit();if(f)await f.U.signOut(f.auth);acctUI()}

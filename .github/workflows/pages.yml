@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * 1'   # weekly: re-sync the Google sign-in helper files, as Firebase advises
 permissions:
   contents: read
   pages: write
@@ -18,9 +20,27 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Self-host the Google sign-in helper
+        # Served at /__/auth/ on our own domain so Google's account picker says play-meridian.io,
+        # not the Firebase project address. Extensionless pages are saved as .html, which Pages serves without the extension.
+        run: |
+          set -euo pipefail
+          P=https://meridian-a0692.firebaseapp.com
+          mkdir -p __/auth __/firebase
+          for f in handler iframe links; do curl -fsSL --retry 3 "$P/__/auth/$f" -o "__/auth/$f.html"; done
+          for f in handler.js experiments.js iframe.js links.js; do curl -fsSL --retry 3 "$P/__/auth/$f" -o "__/auth/$f"; done
+          curl -fsSL --retry 3 "$P/__/firebase/init.json" -o __/firebase/init.json
+          ls -la __/auth __/firebase
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Check the sign-in helper is served as a web page
+        run: |
+          for i in $(seq 1 12); do
+            T=$(curl -sI https://play-meridian.io/__/auth/handler | tr -d '\r' | awk -F': ' 'tolower($1)=="content-type"{print $2}')
+            echo "try $i: $T"; case "$T" in text/html*) exit 0;; esac; sleep 10
+          done
+          exit 1
