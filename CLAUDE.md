@@ -79,6 +79,8 @@ Visual checks: `python3 tests/mapgal.py tests/out/maps.png 6,7,8 402x230 mid2,en
 - Map: flat land (title-globe green, sand deserts, white ice), crisp small islands, compass rose fixed top-right,
   no sea creatures (they dwarf the land). Port names never sit on the route, the ship or a dot.
 - Privacy: no analytics or trackers. The privacy page must match what is actually stored.
+- Anything that fades, rises or draws in must also be there with Reduce Motion on (iPhone setting) or when the phone
+  skips animations: give it a `prefers-reduced-motion` rule (with `!important`) and check `tests/motion.py`.
 - Keep both claude.ai artifacts public.
 
 ## Firebase

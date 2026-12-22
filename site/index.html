@@ -25,6 +25,13 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--cream);font:16px/1.5 var(--body);min-height:100vh;-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* with motion turned off, everything that normally fades or draws in is simply there (the title screen was stuck blank) */
+@media (prefers-reduced-motion:reduce){.compass .d,.compass .mer,.globe .d{stroke-dashoffset:0!important}
+ .swm span,.stag,.sgo,.sst,.swel,.sbr,.sann,.rt,.compass .ticks,.compass .lt text,.globe .star{opacity:1!important;transform:none!important}
+ .compass .needle{transform:rotate(var(--brg,0deg))!important}}
+/* and if the phone skips the animations for any other reason (low power, a background tab), show it all after a few seconds */
+.splash.shown .compass .d,.splash.shown .compass .mer{stroke-dashoffset:0!important}
+.splash.shown .swm span,.splash.shown .swel,.splash.shown .sgo,.splash.shown .sbr,.splash.shown .sst,.splash.shown .stag,.splash.shown .sann{opacity:1!important;transform:none!important}
 .wrap{max-width:520px;margin:0 auto;padding:12px 14px 48px}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
@@ -2351,7 +2358,7 @@ function openLog(){const r=routeFor(G.day),br=bearing(G.from,G.dest),a=annFor(da
  modal('#mLog',true)}
 
 /* ---- menu, about, privacy, feedback and reports ---- */
-const MAIL='play.meridian@gmail.com',VER='v58';
+const MAIL='play.meridian@gmail.com',VER='v59';
 const MI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IMGIC=MI('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>');const MAPIC=MI('<path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/>'),LISTIC=MI('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>');
 const MICONS={home:MI('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),help:MI('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 3.6"/><path d="M12 16.8v.2"/>'),
@@ -2552,6 +2559,7 @@ function mountGlobe(cv){if(!cv||!cv.getContext)return;const ctx=cv.getContext('2
   if(!RM||el<.1)requestAnimationFrame(frame)}
  requestAnimationFrame(frame)}
 function mountSplash(){
+ setTimeout(()=>{const s=$('#splash');if(s)s.classList.add('shown')},4500);
  $('#swm').innerHTML='MERIDIAN'.split('').map((c,i)=>`<span style="animation-delay:${1.5+i*.09}s">${c}</span>`).join('');
  let h='';for(let i=0;i<40;i++){const r=Math.abs(Math.sin(i*12.9898)*43758.5453)%1,r2=Math.abs(Math.sin(i*78.233+3)*24634.6345)%1;h+=`<i class="star" style="left:${(r*100).toFixed(1)}%;top:${(r2*80).toFixed(1)}%;animation-delay:${(r*3).toFixed(1)}s"></i>`}
  $('#sstars').innerHTML=h;
