@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Meridian · Owner inbox</title>
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07111f;--panel:#0f2340;--line:#1f3a5c;--cream:#f1e8d3;--mist:#8fa5b8;--brass:#e0b865;--ok:#2fbf8a;--bad:#e8695b;font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--cream);font-size:15px;line-height:1.45}
+.wrap{max-width:860px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 48px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 10px;color:var(--brass)}
+.sub{color:var(--mist);margin:0 0 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:linear-gradient(180deg,#f0cf8a,#e0b865);color:#1d1606;font:700 14px inherit;letter-spacing:.04em;cursor:pointer}
+.btn.ghost{background:none;color:var(--cream);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--mist);margin-bottom:6px}
+.tag{border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--cream)}
+.subj{font-weight:700;margin:0 0 4px}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;color:#d7e0e8}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px;padding:8px 0;border-bottom:1px solid var(--line)}
+.bar{flex:1;background:linear-gradient(180deg,#f0cf8a,#c99a44);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bar span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mist)}
+.days{display:flex;gap:4px;font-size:10.5px;color:var(--mist)}.days span{flex:1;text-align:center}
+.msg{color:var(--mist)}.err{color:#ff9e8f}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Meridian · Owner inbox</h1>
+  <p class="sub" id="who">Reports, feedback and how many voyages were finished each day. Only owner accounts can open this.</p>
+  <div class="row" id="acts"><button class="btn" id="signin">Sign in with Google</button></div>
+  <div id="out"></div>
+</div>
+<script type="module">
+const CFG={apiKey:"AIzaSyD-6ixwJ2k1L5mTtfhSP5fft6k57F8vLtQ",authDomain:location.hostname,projectId:"meridian-a0692",storageBucket:"meridian-a0692.firebasestorage.app",messagingSenderId:"647593198396",appId:"1:647593198396:web:f288dd6fdef09b5bffd439"};
+const B='https://www.gstatic.com/firebasejs/10.12.2/';
+const [A,U,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+/* a separate app and an in-memory session: signing in here never changes who is signed in to the game */
+const app=A.initializeApp(CFG,'owner'),auth=U.getAuth(app),db=F.getFirestore(app);
+await U.setPersistence(auth,U.inMemoryPersistence);
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dayDate=d=>new Date(Date.UTC(2026,11,15)+d*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+let REPORTS=[];
+$('#signin').onclick=async()=>{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await U.signInWithPopup(auth,p)}catch(e){$('#out').innerHTML=`<p class="err">Sign-in didn't finish: ${esc(e.code||e.message)}</p>`}};
+U.onAuthStateChanged(auth,async u=>{if(!u)return;
+ $('#who').textContent=`Signed in as ${u.email}`;
+ $('#acts').innerHTML='<button class="btn" id="copy">Copy all reports</button><button class="btn ghost" id="reload">Refresh</button><button class="btn ghost" id="out2">Sign out</button>';
+ $('#out2').onclick=()=>U.signOut(auth).then(()=>location.reload());$('#reload').onclick=load;
+ $('#copy').onclick=async()=>{const t=REPORTS.map(r=>`[${r.when}] ${r.reason||'Feedback'} · day ${r.day??'?'} · ${r.ver||''}${r.email?' · reply to '+r.email:''}\n${r.subj}\n${r.body}`).join('\n\n---\n\n');try{await navigator.clipboard.writeText(t);$('#copy').textContent='Copied'}catch(e){$('#copy').textContent='Copy failed'}};
+ load()});
+async function load(){const o=$('#out');o.innerHTML='<p class="msg">Loading…</p>';
+ try{
+  const rs=await F.getDocs(F.query(F.collection(db,'reports'),F.orderBy('created','desc'),F.limit(300)));
+  REPORTS=rs.docs.map(d=>{const x=d.data(),t=x.created&&x.created.toDate?x.created.toDate():null;return Object.assign({},x,{when:t?t.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''})});
+  let stats=[];try{const ss=await F.getDocs(F.collection(db,'stats'));stats=ss.docs.map(d=>({day:+d.id,n:d.data().n||0})).sort((a,b)=>a.day-b.day).slice(-21)}catch(e){}
+  const mx=Math.max(1,...stats.map(s=>s.n));
+  o.innerHTML=`<h2>Voyages finished per day</h2>${stats.length?`<div class="bars">${stats.map(s=>`<div class="bar" style="height:${Math.max(2,100*s.n/mx)}%"><span>${s.n}</span></div>`).join('')}</div><div class="days">${stats.map(s=>`<span>${esc(dayDate(s.day))}</span>`).join('')}</div>`:'<p class="msg">No voyages counted yet.</p>'}
+  <h2>Reports and feedback (${REPORTS.length})</h2>${REPORTS.length?REPORTS.map(r=>`<div class="card"><div class="meta"><span class="tag">${esc(r.reason||'Feedback')}</span><span>${esc(r.when)}</span><span>day ${esc(r.day)}${r.day!=null?' · '+esc(dayDate(+r.day)):''}</span><span>${esc(r.ver)}</span>${r.email?`<a href="mailto:${esc(r.email)}" style="color:var(--brass)">${esc(r.email)}</a>`:''}</div><p class="subj">${esc(r.subj)}</p><pre>${esc(r.body)}</pre></div>`).join(''):'<p class="msg">Nothing yet.</p>'}`;
+ }catch(e){o.innerHTML=`<p class="err">${e.code==='permission-denied'?'This account isn’t an owner. Sign out and use the game’s account.':'Couldn’t load: '+esc(e.code||e.message)}</p>`}}
+</script>
+</body>
+</html>

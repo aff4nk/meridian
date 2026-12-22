@@ -2,24 +2,71 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Each player's saved progress: only they can read or change it.
-    match /users/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['p', 'deck', 'updated'])
-        && request.resource.size() < 200000;
+    function signedIn() { return request.auth != null; }
+    // Owners can read reports and the daily count (in play-meridian.io/admin.html).
+    // To add another owner, add their Google email to this list.
+    function isOwner() {
+      return signedIn() && request.auth.token.email_verified == true
+        && request.auth.token.email in ['play.meridian@gmail.com'];
     }
 
-    // Reports and feedback: anyone can send one; nobody can read them from the game.
-    // Read them in the Firebase console (Firestore Database > reports).
+    // Each player's saved progress: only they can read or change it.
+    match /users/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['p', 'deck', 'updated']);
+    }
+
+    // Reports and feedback: anyone can send one; only owners can read them.
     match /reports/{id} {
       allow create: if request.resource.data.keys().hasOnly(['subj', 'body', 'reason', 'email', 'uid', 'ver', 'day', 'created'])
         && request.resource.data.body is string && request.resource.data.body.size() <= 4000
         && request.resource.data.subj is string && request.resource.data.subj.size() <= 200
         && (request.resource.data.email == null || (request.resource.data.email is string && request.resource.data.email.size() <= 200))
-        && (request.resource.data.uid == null || (request.auth != null && request.resource.data.uid == request.auth.uid))
+        && (request.resource.data.uid == null || (signedIn() && request.resource.data.uid == request.auth.uid))
         && request.resource.data.created == request.time;
-      allow read, update, delete: if false;
+      allow read: if isOwner();
+      allow update, delete: if false;
+    }
+
+    // Friends boards. A board's id is its invite code: anyone signed in who has it can see the board's name and join.
+    // Nobody can list boards. Only members can see a board's entries; each person writes only their own entry.
+    match /crews/{cid} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && cid.size() >= 10 && cid.size() <= 24
+        && request.resource.data.keys().hasOnly(['name', 'owner', 'created'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 32
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.created == request.time;
+      allow update: if signedIn() && resource.data.owner == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 32;
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if signedIn() && exists(/databases/$(database)/documents/crews/$(cid)/members/$(request.auth.uid));
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && exists(/databases/$(database)/documents/crews/$(cid))
+          && request.resource.data.keys().hasOnly(['name', 'day', 'today', 'streak', 'xp', 'o', 'updated'])
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20
+          && request.resource.data.day is int && request.resource.data.day >= -1 && request.resource.data.day < 100000
+          && request.resource.data.today is int && request.resource.data.today >= 0 && request.resource.data.today <= 100
+          && request.resource.data.streak is int && request.resource.data.streak >= 0 && request.resource.data.streak < 100000
+          && request.resource.data.xp is int && request.resource.data.xp >= 0 && request.resource.data.xp < 10000000
+          && request.resource.data.o is string && request.resource.data.o.size() <= 5
+          && request.resource.data.updated == request.time;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // One number per day: how many voyages were finished. Anyone can add one; only owners can read.
+    match /stats/{day} {
+      allow read: if isOwner();
+      allow create: if day.matches('^[0-9]{1,6}$')
+        && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
+      allow delete: if false;
     }
   }
 }

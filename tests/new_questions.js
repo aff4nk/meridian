@@ -2,7 +2,7 @@ const fs=require('fs');let js=fs.readFileSync(require('path').join(__dirname,'..
 const el=()=>({style:{},classList:{add(){},remove(){}},set innerHTML(v){},set textContent(v){}});
 global.document={querySelector:()=>el(),querySelectorAll:()=>[],addEventListener(){}};global.localStorage={getItem:()=>null,setItem(){}};global.addEventListener=()=>{};global.scrollTo=()=>{};
 eval(js+`;
-const nq=QS.slice(-65),bad=[];
+const nq=QS.slice(-(+process.env.NEWN||60)),bad=[];
 nq.forEach(q=>{if(!q.cl)bad.push('no clue '+q.ans);
  q.names.forEach(n=>{const g=gradeWhy(n,q);if(g.o!=='ok')bad.push('alt not ok: '+n+' for '+q.ans+' -> '+g.o)});
  if(q.ans.length>=6){const t=q.ans.slice(0,-2)+q.ans.slice(-1)+q.ans.slice(-2,-1);const g=gradeWhy(t,q);if(g.o==='miss')bad.push('typo missed: '+t+' for '+q.ans)}

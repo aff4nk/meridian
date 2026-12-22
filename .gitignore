@@ -1,6 +1,6 @@
 build/
 tests/out/
-tests/node_modules/
+tests/node_modules
 tools/geo/data/
 tools/brand/og.html
 __pycache__/

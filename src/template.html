@@ -1181,6 +1181,32 @@ p,dd,li,.tipbox p,.shipln .sl1{text-wrap:pretty}h1,h2,h3,.rhd{text-wrap:balance}
  .dknav{margin-top:10px}
 }
 @keyframes sheetpop{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+/* v56: friends boards */
+.crp{margin:2px 0 14px;color:#d7e0e8;font-size:15px;line-height:1.5}
+.crfine{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--mist);text-align:center}
+.crl{display:block;font:600 11.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mist);margin:12px 0 6px}
+.cri{width:100%;box-sizing:border-box;font:500 17px var(--body);color:var(--cream);background:#07111f;border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px}
+.cri:focus{outline:none;border-color:var(--brass)}
+#crewBody .acts2{margin-top:16px}#crewBody .acts2.one{grid-template-columns:1fr}
+.crerr{color:#ff9e8f;font-size:14px;margin:10px 0 0}
+.crsub{margin:0 0 12px;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mist)}
+.crtabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;scrollbar-width:none}
+.crtab{flex:none;border:1px solid var(--line);background:none;color:var(--mist);border-radius:999px;padding:6px 14px;font:600 13.5px var(--body);min-height:40px;cursor:pointer}
+.crtab.on{color:var(--cream);border-color:var(--brass);background:rgba(224,184,101,.12)}
+.crcount{margin:0 0 8px;font-size:13.5px;color:var(--mist)}
+.crrows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.crr{display:grid;grid-template-columns:20px minmax(0,1fr) auto 34px 42px;align-items:center;gap:8px;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.crr.me{border-color:rgba(224,184,101,.55);background:rgba(224,184,101,.08)}
+.crr.wait .crn{color:#c9d3dc}
+.crk{font:700 15px var(--display);color:var(--brass);text-align:center;font-variant-numeric:tabular-nums}
+.crn{font:600 15.5px var(--body);color:var(--cream);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crn em{font-style:normal;font-weight:500;font-size:12px;color:var(--mist);margin-left:4px}
+.crm{display:flex;gap:3px}.crd{width:8px;height:8px;border-radius:50%;background:rgba(241,232,211,.18)}.crd.ok{background:#2fbf8a}.crd.miss{background:#e8695b}.crd.pass{background:#8fa5b8}
+.crs{font:700 16px var(--display);color:var(--cream);text-align:right;font-variant-numeric:tabular-nums}
+.crw{grid-column:3/5;text-align:right;font-size:13px;color:var(--mist)}
+.crst{display:flex;align-items:center;justify-content:flex-end;gap:2px;font:600 13.5px var(--body);color:#ffb37a;font-variant-numeric:tabular-nums}.crst .flame{width:14px;height:14px;flex:none}
+.crlinks{margin:14px 0 0;text-align:center;font-size:13.5px;color:var(--mist);line-height:2}
+.crlinks .link{min-height:40px}
+.crren{margin-top:12px}
 /* v55: calmer, cleaner map */
 .vmd.dest.got{fill:#f6dd96;stroke:#0f3256;stroke-width:1.2}
 .vmfoam{fill:rgba(226,240,248,.26)}
@@ -1282,6 +1308,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 <div class="modal" id="mLog"><div class="card" id="logBody"></div></div>
 <div class="modal" id="mProf"><div class="card" id="profBody"></div></div>
 <div class="modal sheet" id="mAns"><div class="card" id="ansBody"></div></div>
+<div class="modal sheet" id="mCrew"><div class="card" id="crewBody"></div></div>
 <div class="modal drawer" id="mMenu"><div class="card" id="menuBody"></div></div>
 <div class="modal" id="mInfo"><div class="card" id="infoBody"></div></div>
 <div class="modal" id="mReport"><div class="card" id="repBody"></div></div>
@@ -1372,7 +1399,7 @@ const KP='meridian.v9.p',KD='meridian.v17.daily',KS='meridian.v9.seen';
 function mergeP(a,b){a=a||{};b=b||{};const o=Object.assign({},b,a);for(const k of ['xp','played','ports','right','asked','perf','clues','best'])o[k]=Math.max(a[k]||0,b[k]||0);
  const la=a.last==null?-1:a.last,lb=b.last==null?-1:b.last;if(lb>la){o.last=b.last;o.streak=b.streak}else{o.last=a.last;o.streak=a.streak}
  o.hist=Object.assign({},b.hist||{},a.hist||{});o.ends={};for(const k of new Set([...Object.keys(a.ends||{}),...Object.keys(b.ends||{})]))o.ends[k]=Math.max((a.ends||{})[k]||0,(b.ends||{})[k]||0);
- o.tips=Object.assign({},b.tips||{},a.tips||{});o.paint=a.paint||b.paint;return o}
+ o.tips=Object.assign({},b.tips||{},a.tips||{});o.paint=a.paint||b.paint;o.name=a.name||b.name;{const m=new Map();[...(b.crews||[]),...(a.crews||[])].forEach(c=>{if(c&&c.id)m.set(c.id,c)});o.crews=[...m.values()].slice(-8)}return o}
 const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64u=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
 if(OWN&&/^#carry=/.test(location.hash||'')){try{const c=JSON.parse(unb64u(location.hash.slice(7)));if(c&&c.p){const cur=ls.get(KP);ls.set(KP,mergeP(cur,c.p));
  const dk=ls.get('meridian.deck');if(Array.isArray(c.deck)){const have=new Set((dk||[]).map(x=>x.a));ls.set('meridian.deck',(dk||[]).concat(c.deck.filter(x=>!have.has(x.a))))}
@@ -2057,13 +2084,96 @@ const fbRef=()=>FB&&FB.user?FB.F.doc(FB.db,'users',FB.user.uid):null;
 async function fbPull(){const r=fbRef();if(!r)return;try{const s=await FB.F.getDoc(r),c=s.exists()?s.data():null;
  if(c&&c.p){const m=mergeP(P,c.p);Object.keys(P).forEach(k=>delete P[k]);Object.assign(P,m);P.tips=Object.assign({},P.tips||{});ls.set(KP,P);
   if(Array.isArray(c.deck)){const d=deck(),have=new Set(d.map(x=>x.a));ls.set(KDK,d.concat(c.deck.filter(x=>!have.has(x.a))))}render()}
- fbPush()}catch(e){console.warn('sync',e)}}
+ fbPush();crewPostAll().catch(()=>{})}catch(e){console.warn('sync',e)}}
 let fbPT=0;function fbPush(){const r=fbRef();if(!r)return;clearTimeout(fbPT);fbPT=setTimeout(()=>{try{FB.F.setDoc(r,{p:JSON.parse(JSON.stringify(P)),deck:deck().slice(-200),updated:FB.F.serverTimestamp()}).catch(()=>{})}catch(e){}},800)}
-async function fbForget(){const r=fbRef();if(!r)return;try{await FB.F.deleteDoc(r)}catch(e){}await fbSignOut()}
+async function fbForget(){const r=fbRef();if(!r)return;for(const c of myCrews())try{await FB.F.deleteDoc(FB.F.doc(FB.db,'crews',c.id,'members',FB.user.uid))}catch(e){}P.crews=[];ls.set(KP,P);try{await FB.F.deleteDoc(r)}catch(e){}await fbSignOut()}
 async function fbReport(o){const f=await fbInit();if(!f)throw new Error('offline');const u=f.user;
  await f.F.addDoc(f.F.collection(f.db,'reports'),{subj:String(o.subj).slice(0,200),body:String(o.body).slice(0,3800),reason:String(o.reason||'').slice(0,80),email:o.email?String(o.email).slice(0,200):null,uid:u?u.uid:null,ver:VER,day:G.day,created:f.F.serverTimestamp()})}
-function acctUI(){const m=$('#mMenu');if(m&&m.classList.contains('on'))openMenu()}
+function acctUI(){const m=$('#mMenu');if(m&&m.classList.contains('on'))openMenu();const c=$('#mCrew');if(c&&c.classList.contains('on'))drawCrews();crewRow()}
 if(OWN&&FBCFG)setTimeout(fbInit,1500);
+/* ---- friends boards (own site): private boards joined by invite link; today's leagues, marks and streaks ---- */
+const CREWMAX=8,KINV='meridian.invite',KCRW='meridian.crew';
+const myCrews=()=>Array.isArray(P.crews)?P.crews.filter(c=>c&&c.id):[];
+const crewName=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,32);
+const dispName=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,20);
+const newCrewId=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(14));return [...r].map(v=>a[v%a.length]).join('')};
+const crewLink=id=>`${location.origin}/#crew=${id}`;
+function defName(){const u=FB&&FB.user;return dispName(P.name||((u&&u.displayName)||'').split(' ')[0]||'Sailor')||'Sailor'}
+/* what a board shows about you: the name you chose, today's leagues and marks once you've sailed, your streak and total */
+function memberDoc(){const d=dayNum(),h=(P.hist||{})[d],sailed=P.last===d&&!!h;
+ return{name:defName(),day:sailed?d:(P.last==null?-1:P.last),today:sailed?Math.max(0,Math.min(100,Math.round(h.s||0))):0,streak:curStreak(),xp:Math.max(0,Math.round(P.xp||0)),o:sailed?String(h.o||'').slice(0,5):'',updated:FB.F.serverTimestamp()}}
+async function crewPostAll(){if(!(FB&&FB.user))return;const cs=myCrews();if(!cs.length)return;const d=memberDoc();
+ await Promise.all(cs.map(c=>FB.F.setDoc(FB.F.doc(FB.db,'crews',c.id,'members',FB.user.uid),d).catch(()=>{})))}
+async function crewCreate(name){const f=await fbInit();if(!f||!f.user)throw new Error('signin');const id=newCrewId(),n=crewName(name)||'Our crew';
+ await f.F.setDoc(f.F.doc(f.db,'crews',id),{name:n,owner:f.user.uid,created:f.F.serverTimestamp()});return crewJoin(id,n)}
+async function crewJoin(id,name){const f=await fbInit();if(!f||!f.user)throw new Error('signin');
+ if(!name){const s=await f.F.getDoc(f.F.doc(f.db,'crews',id));if(!s.exists())throw new Error('gone');name=s.data().name}
+ await f.F.setDoc(f.F.doc(f.db,'crews',id,'members',f.user.uid),memberDoc());
+ P.crews=myCrews().filter(c=>c.id!==id).concat([{id,name:crewName(name)}]).slice(-CREWMAX);ls.set(KP,P);ls.set(KCRW,id);fbPush();return id}
+async function crewLeave(id){const f=await fbInit();if(f&&f.user)try{await f.F.deleteDoc(f.F.doc(f.db,'crews',id,'members',f.user.uid))}catch(e){}
+ P.crews=myCrews().filter(c=>c.id!==id);ls.set(KP,P);fbPush()}
+async function crewMembers(id){const f=await fbInit();if(!f||!f.user)return null;const q=await f.F.getDocs(f.F.collection(f.db,'crews',id,'members')),d=dayNum();
+ return q.docs.map(x=>Object.assign({uid:x.id},x.data())).map(m=>Object.assign(m,{played:m.day===d,streak:m.day>=d-1?(m.streak||0):0,me:m.uid===f.user.uid}))
+  .sort((a,b)=>(b.played-a.played)||(b.played?(b.today-a.today):0)||(b.streak-a.streak)||(b.xp-a.xp)||String(a.name).localeCompare(String(b.name)))}
+const ordinal=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+/* an invite link opens the board after the title screen */
+if(OWN){const m=/^#crew=([a-z0-9]{10,24})$/.exec(location.hash||'');if(m){ls.set(KINV,m[1]);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}
+let CREWV={tab:null,mode:null,err:''};
+async function openCrews(mode){CREWV.mode=mode||null;CREWV.err='';modal('#mCrew',true);await drawCrews()}
+async function drawCrews(){const b=$('#crewBody');if(!b)return;const X=`<button class="xbtn" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`,head=t=>`<div class="sheeth"><h2>${t}</h2>${X}</div>`;
+ const wire=()=>{b.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>crewAct(e.dataset.c,e))};
+ if(!OWN){b.innerHTML=head('Friends boards')+`<p class="crp">Friends boards live on ${esc((NEWSITE||'').replace(/^https?:\/\//,''))}: start one, share the link, and see who sailed best today.</p>${NEWSITE?`<a class="btn" href="${NEWSITE}/#carry=${b64u(JSON.stringify({v:1,p:P,deck:deck(),d:ls.get(KD)}))}" target="_blank" rel="noopener">Continue on ${esc(NEWSITE.replace(/^https?:\/\//,''))}</a><p class="crfine">Your leagues, ship and streak come with you.</p>`:''}`;wire();return}
+ const f=await fbInit();
+ if(!f){b.innerHTML=head('Friends boards')+`<p class="crp">Friends boards need a connection. Try again in a moment.</p>`;wire();return}
+ const inv=ls.get(KINV);
+ if(!f.user){b.innerHTML=head(inv?'You’re invited':'Friends boards')+`<p class="crp">${inv?'A friend invited you to their board. Sign in to join and see who sailed best today.':'Start a private board, share the link, and see who sailed best each day.'}</p><button class="btn" type="button" data-c="signin">Sign in with Google</button><p class="crfine">Boards show the name you pick, your leagues and your streak to the people on them. Nothing else.</p>`;wire();return}
+ if(inv&&!myCrews().some(c=>c.id===inv)){let nm='';try{const s=await f.F.getDoc(f.F.doc(f.db,'crews',inv));nm=s.exists()?s.data().name:''}catch(e){}
+  if(!nm){ls.set(KINV,null);b.innerHTML=head('Link not found')+`<p class="crp">That invite link doesn't match a board. Ask your friend to send it again.</p><button class="btn" type="button" data-c="home">OK</button>`;wire();return}
+  b.innerHTML=head('Join '+esc(nm))+`<p class="crp">See who sailed best each day on <b>${esc(nm)}</b>.</p><label class="crl" for="crN">Your name on the board</label><input id="crN" class="cri" maxlength="20" value="${esc(defName())}" autocomplete="off"><div class="acts2"><button class="btn" type="button" data-c="join">Join board</button><button class="btn ghost" type="button" data-c="noinv">Not now</button></div>${CREWV.err?`<p class="crerr">${esc(CREWV.err)}</p>`:''}`;wire();return}
+ const cs=myCrews();
+ if(!cs.length||CREWV.mode==='new'){b.innerHTML=head(cs.length?'New board':'Friends boards')+`<p class="crp">Start a private board for your friends. Share the link; whoever opens it can join.</p><label class="crl" for="crB">Board name</label><input id="crB" class="cri" maxlength="32" placeholder="e.g. The group chat" autocomplete="off"><label class="crl" for="crN">Your name on the board</label><input id="crN" class="cri" maxlength="20" value="${esc(defName())}" autocomplete="off"><div class="acts2${cs.length?'':' one'}"><button class="btn" type="button" data-c="create">Start board</button>${cs.length?'<button class="btn ghost" type="button" data-c="back">Back</button>':''}</div>${CREWV.err?`<p class="crerr">${esc(CREWV.err)}</p>`:''}<p class="crfine">Got a link from a friend? Just open it.</p>`;wire();return}
+ const id=cs.some(c=>c.id===CREWV.tab)?CREWV.tab:(cs.some(c=>c.id===ls.get(KCRW))?ls.get(KCRW):cs[cs.length-1].id),cur=cs.find(c=>c.id===id);CREWV.tab=id;
+ b.innerHTML=head(esc(cur.name))+(cs.length>1?`<div class="crtabs" role="tablist">${cs.map(c=>`<button type="button" role="tab" aria-selected="${c.id===id}" class="crtab${c.id===id?' on':''}" data-c="tab" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div>`:'')+`<p class="crsub mono">Today · ${esc(shareDate())} · ${esc(G.from)} → ${esc(G.dest)}</p><div id="crList" class="crlist"><p class="crp">Loading the board…</p></div>
+  <div class="acts2 one"><button class="btn" type="button" data-c="invite">Invite friends</button></div><p class="crfine" id="crInv" aria-live="polite"></p>
+  <p class="crlinks"><button class="link" type="button" data-c="rename">Your name: ${esc(defName())}</button> · <button class="link" type="button" data-c="new">New board</button> · <button class="link" type="button" data-c="leave">Leave board</button></p>`;
+ wire();
+ let ms=null;try{ms=await crewMembers(id)}catch(e){ms=null}
+ const L=$('#crList');if(!L||CREWV.tab!==id)return;
+ if(!ms){L.innerHTML=`<p class="crp">Couldn't load the board. Check your connection and try again.</p>`;return}
+ const sailed=ms.filter(m=>m.played).length,dot=c=>`<i class="crd ${c==='o'?'ok':c==='m'?'miss':c==='p'?'pass':''}"></i>`;let rk=0,last=null;
+ L.innerHTML=`<p class="crcount">${sailed} of ${ms.length} sailed today</p><ol class="crrows">${ms.map((m,i)=>{if(m.played){if(m.today!==last){rk=i+1;last=m.today}}
+  return `<li class="crr${m.me?' me':''}${m.played?'':' wait'}"><span class="crk">${m.played?rk:''}</span><span class="crn">${esc(m.name)}${m.me?' <em>you</em>':''}</span>${m.played?`<span class="crm" aria-label="${(m.o.match(/o/g)||[]).length} of 5 right">${[...m.o.padEnd(5,'-')].map(dot).join('')}</span><b class="crs">${m.today}</b>`:`<span class="crw">not yet</span>`}<span class="crst" aria-label="${m.streak}-day streak">${m.streak?FLAME+m.streak:''}</span></li>`}).join('')}</ol>`}
+async function crewAct(a,el){const b=$('#crewBody');
+ try{
+ if(a==='signin'){await fbSignIn();return}
+ if(a==='home'){modal('#mCrew',false);return}
+ if(a==='noinv'){ls.set(KINV,null);modal('#mCrew',false);return}
+ if(a==='join'||a==='create'){const n=dispName(($('#crN')||{}).value);if(!n){CREWV.err='Pick a name for the board.';return drawCrews()}P.name=n;ls.set(KP,P);el.disabled=true;el.textContent=a==='join'?'Joining…':'Starting…';
+  if(a==='join'){const id=ls.get(KINV);await crewJoin(id);ls.set(KINV,null);CREWV.tab=id}
+  else{const bn=crewName(($('#crB')||{}).value);if(!bn){CREWV.err='Give the board a name.';el.disabled=false;return drawCrews()}CREWV.tab=await crewCreate(bn);CREWV.mode=null;await drawCrews();return crewAct('invite')}
+  CREWV.mode=null;CREWV.err='';return drawCrews()}
+ if(a==='tab'){CREWV.tab=el.dataset.id;ls.set(KCRW,CREWV.tab);return drawCrews()}
+ if(a==='new'){CREWV.mode='new';return drawCrews()}
+ if(a==='back'){CREWV.mode=null;return drawCrews()}
+ if(a==='invite'){const c=myCrews().find(x=>x.id===CREWV.tab);if(!c)return;const url=crewLink(c.id),t=`Join my Meridian board "${c.name}": five geography questions a day.`,msg=$('#crInv');
+  if(CANSHARE){try{await navigator.share({title:'Meridian',text:t,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const ok=await copyTo(`${t} ${url}`);if(msg)msg.textContent=ok?'Invite link copied. Paste it in your group chat.':url;return}
+ if(a==='rename'){b.querySelector('.crlinks').outerHTML=`<div class="crren"><label class="crl" for="crN">Your name on your boards</label><input id="crN" class="cri" maxlength="20" value="${esc(defName())}" autocomplete="off"><div class="acts2"><button class="btn" type="button" data-c="savename">Save</button><button class="btn ghost" type="button" data-c="back">Cancel</button></div></div>`;b.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>crewAct(e.dataset.c,e));const i=$('#crN');if(i&&FINE)i.focus();return}
+ if(a==='savename'){const n=dispName(($('#crN')||{}).value);if(n){P.name=n;ls.set(KP,P);fbPush();await crewPostAll()}return drawCrews()}
+ if(a==='leave'){if(!el.dataset.sure){el.dataset.sure=1;el.textContent='Tap again to leave';return}await crewLeave(CREWV.tab);CREWV.tab=null;return drawCrews()}
+ }catch(e){CREWV.err=e&&e.message==='gone'?'That board no longer exists.':'Something went wrong. Check your connection and try again.';drawCrews()}}
+async function copyTo(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return legacyCopy(t)}}
+/* the result screen's friends line: an invitation, then your place today on your latest board */
+function crewRow(){const e=$('#crln');if(!e)return;const s=e.querySelector('.sl1'),n=myCrews().length;
+ s.innerHTML=n&&FB&&FB.user?`<b>${esc((myCrews().find(c=>c.id===ls.get(KCRW))||myCrews()[n-1]).name)}</b> · See today's board`:n?`<b>Friends boards</b> · Sign in to see today's`:`<b>Play with friends</b> · Start a board`;if(n&&FB&&FB.user)crewLine()}
+async function crewLine(){const e=$('#crln');if(!e||!OWN)return;const cs=myCrews();if(!cs.length||!(FB&&FB.user))return;
+ const id=cs.some(c=>c.id===ls.get(KCRW))?ls.get(KCRW):cs[cs.length-1].id,c=cs.find(x=>x.id===id);let ms=null;try{ms=await crewMembers(id)}catch(x){}
+ if(!ms||!$('#crln'))return;const sailed=ms.filter(m=>m.played),me=sailed.findIndex(m=>m.me);
+ const pos=me<0?null:1+sailed.filter(m=>m.today>sailed[me].today).length;
+ e.querySelector('.sl1').innerHTML=`<b>${esc(c.name)}</b> · ${pos?`you're ${ordinal(pos)} of ${sailed.length} so far`:`${sailed.length} of ${ms.length} sailed today`}`}
+/* an anonymous count of finished voyages per day: one number, nothing about who */
+async function statCount(){if(!OWN)return;const d=dayNum();if(G.day!==d||ls.get('meridian.counted')===d)return;ls.set('meridian.counted',d);const f=await fbInit();if(!f)return;
+ try{await f.F.setDoc(f.F.doc(f.db,'stats',String(d)),{n:f.F.increment(1)},{merge:true})}catch(e){}}
 /* the game installs to the home screen and plays offline on its own site */
 if(OWN){try{const h=document.head,add=(t,a)=>{const e=document.createElement(t);Object.assign(e,a);h.appendChild(e)};add('link',{rel:'manifest',href:'manifest.webmanifest'});add('link',{rel:'apple-touch-icon',href:'apple-touch-icon.png'});
  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}catch(e){}}
@@ -2073,7 +2183,7 @@ function finish(){if(G.rec)return;G.rec=true;const pos=dayScore().e;
  const again=P.last===G.day;P.xp=nx;P.right=(P.right||0)+n;P.asked=(P.asked||0)+5;if(!again){P.played++;P.ports=(P.ports||0)+(n>=3?1:0);P.perf=(P.perf||0)+(perfect?1:0);P.clues=(P.clues||0)+(G.clue!=null?1:0);P.ends=Object.assign({},P.ends||{});P.ends[OUTS[n].id]=(P.ends[OUTS[n].id]||0)+1}
  if(P.last===G.day-1)P.streak=(P.streak||0)+1;else if(P.last!==G.day)P.streak=1;P.last=G.day;P.best=Math.max(P.best||0,P.streak||1);
  {const H=Object.assign({},P.hist||{});H[G.day]={s:pos,o:G.res.map(r=>(r.o==='half'?'ok':r.o)[0]).join(''),f:G.from,t:G.dest,e:OUTS[n].id,n:real};const ks=Object.keys(H).map(Number).sort((a,b)=>a-b);while(ks.length>60)delete H[ks.shift()];P.hist=H}
- G.fresh=true;G.sum={net:real,perfect,before,after:rankIdx(P.xp)};ls.set(KP,P);save();applyAdv();fbPush()}
+ G.fresh=true;G.sum={net:real,perfect,before,after:rankIdx(P.xp)};ls.set(KP,P);save();applyAdv();fbPush();crewPostAll().catch(()=>{});statCount()}
 
 function progress(){const ri=rankIdx(P.xp),r=RANKS[ri],nx=RANKS[ri+1];return{ri,r,nx,pct:nx?Math.round(100*(P.xp-r.xp)/(nx.xp-r.xp)):100}}
 const shareDate=()=>dayDate().toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
@@ -2101,11 +2211,12 @@ function done(){MAPON=false;if(!G.sum)finish();lookReady();endScene(!!G.fresh);s
  <button class="btn" id="cp">${CANSHARE?'Share':'Copy result'}</button>
  <div class="dlinks three"><button class="dl" type="button" id="dRev">${LISTIC}<span>Answers</span></button><button class="dl" type="button" id="dMap">${MAPIC}<span>Voyage</span></button><button class="dl" type="button" id="shr">${IMGIC}<span>Score card</span></button></div></div><div class="fB">
  ${shipLine()}
+ ${OWN&&FBCFG?`<button type="button" class="shipln pdln" id="crln"><span class="sl1"></span><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`:''}
  ${(()=>{const nd=deck().length;return nd?`<button type="button" class="shipln pdln" id="pdln"><span class="sl1"><b>Practice</b> · ${nd} question${nd>1?'s':''} to retry</span><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`:''})()}
  ${tips.length?`<div class="tipbox">${tips.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}
  <div class="cd">Next voyage in <b id="cd">--:--:--</b> · <span class="nw">${nb(esc(t.from))}&nbsp;→ ${nb(esc(t.dest))}</span></div>
  </div></div></div>`;
- $('#dMap').onclick=openLog;$('#dRev').onclick=openAnswers;{const sl=$('#shipln');if(sl)sl.onclick=openProfile;const pd=$('#pdln');if(pd)pd.onclick=openDeck}
+ $('#dMap').onclick=openLog;$('#dRev').onclick=openAnswers;{const sl=$('#shipln');if(sl)sl.onclick=openProfile;const pd=$('#pdln');if(pd)pd.onclick=openDeck;const cl=$('#crln');if(cl){cl.onclick=()=>openCrews();crewRow()}}
  $('#cp').onclick=()=>shareScore($('#cp'));$('#shr').onclick=openShare;
  const tick=()=>{const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),x=Math.max(0,m-n),pp=v=>String(v).padStart(2,'0'),e=$('#cd');
   if(e)e.textContent=`${pp(Math.floor(x/36e5))}:${pp(Math.floor(x/6e4)%60)}:${pp(Math.floor(x/1e3)%60)}`;if(x<1000&&dayNum()!==G.day){view='home';render()}};tick();timer=setInterval(tick,1000);if(G.fresh){G.fresh=false;if(up)setTimeout(celebrate,350)}}
@@ -2207,12 +2318,12 @@ const IMGIC=MI('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9
 const MICONS={home:MI('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),help:MI('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 3.6"/><path d="M12 16.8v.2"/>'),
  prof:MI('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 3.9-5.4 7-5.4s5.8 1.8 7 5.4"/>'),deck:MI('<rect x="4" y="6" width="13" height="14" rx="2"/><path d="M8 3h10a2 2 0 012 2v12"/>'),map:MAPIC,
  snd:MI('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 010 6"/>'),about:MI('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.2"/>'),fb:MI('<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>'),
- priv:MI('<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/>'),soon:MI('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),acct:MI('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/>')};
+ priv:MI('<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/>'),soon:MI('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),acct:MI('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/>'),crew:MI('<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.9-3.2 3.2-4.8 6-4.8s5.1 1.6 6 4.8"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.6 14.4c2.6-.2 4.6 1.2 5.4 4"/>')};
 function openMenu(){const nd=deck().length,row=(a,t,s,x='')=>`<button class="mrow" type="button" data-a="${a}">${MICONS[a]}<span><b>${t}</b>${s?`<small>${s}</small>`:''}</span>${x}</button>`,grp=(t,h)=>`<div class="mgl mono">${t}</div><nav class="mgrp">${h}</nav>`;
  $('#menuBody').innerHTML=`<div class="mnh"><span class="mnw">MERIDIAN</span><button class="xbtn" type="button" data-close aria-label="Close menu"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <h2 class="vh">Menu</h2>
  ${grp('Play',row('home',"Today's voyage",`${esc(G.from)} → ${esc(G.dest)}`)+row('deck','Practice deck',nd?`${nd} saved`:'Missed questions land here'))}
- ${grp('You',row('prof','Your voyage','Ship, streak and stats'))}
+ ${grp('You',row('prof','Your voyage','Ship, streak and stats')+row('crew','Friends boards',OWN?(myCrews().length?myCrews().map(c=>c.name).join(' · '):'See who sailed best today'):'On '+esc((NEWSITE||'').replace(/^https?:\/\//,''))))}
  ${grp('Help',row('help','How to play','')+row('fb','Send feedback',''))}
  ${grp('Settings',row('snd','Sound','',`<span class="tg${SND?' on':''}" role="switch" aria-checked="${SND}"><i></i></span>`))}
  ${OWN&&FBCFG?grp('Account',FB&&FB.user?row('acct',`Signed in as ${esc(FB.user.displayName||FB.user.email||'you')}`,'Your progress follows you to every device')+`<p class="mnf2"><button class="link" type="button" data-a2="out">Sign out</button> · <button class="link" type="button" data-a2="forget">Delete my saved progress</button></p>`:row('acct','Sign in with Google','Keep your progress on every device')):''}
@@ -2222,26 +2333,30 @@ function openMenu(){const nd=deck().length,row=(a,t,s,x='')=>`<button class="mro
  $('#menuBody').querySelectorAll('.mrow').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
   if(a==='acct'){if(!(FB&&FB.user)){modal('#mMenu',false);fbSignIn()}return}
   if(a==='snd'){SND=!SND;ls.set('meridian.v9.snd',SND);sndIcon();if(SND)SFX.pass();const t=b.querySelector('.tg');t.classList.toggle('on',SND);t.setAttribute('aria-checked',SND);return}
-  modal('#mMenu',false);({home:goToday,help:()=>openHelp(),prof:openProfile,deck:openDeck,fb:()=>openReport(null)})[a]()});
+  modal('#mMenu',false);({home:goToday,help:()=>openHelp(),prof:openProfile,deck:openDeck,crew:()=>openCrews(),fb:()=>openReport(null)})[a]()});
  $('#menuBody').querySelectorAll('[data-a2]').forEach(b=>b.onclick=()=>{const a2=b.dataset.a2;if(a2==='out'){fbSignOut();return}if(a2==='forget'){if(b.dataset.sure){fbForget();return}b.dataset.sure=1;b.textContent='Tap again to delete';return}modal('#mMenu',false);(a2==='about'?openAbout:openPrivacy)()});
  modal('#mMenu',true)}
 function openAbout(){$('#infoBody').innerHTML=`<h2>About Meridian</h2>
  <p class="lead">A free daily geography game. Every day brings a new voyage and five questions, the same for everyone. Answer well and your ship makes port.</p>
  <h3>Where things come from</h3><ul class="info">
- <li>Questions and clues are written for Meridian and checked against reference sources. Spot a mistake? Tap Report under any answer.</li>
+ <li>Questions and clues are written for Meridian and checked against reference sources. Spot a mistake? Report it from Your answers after the day.</li>
  <li>Historic voyages are short retellings of real journeys. Routes show a path a ship could sail, not an exact track.</li>
  <li>Map data from Natural Earth (public domain).</li>
  <li>Fonts: Bricolage Grotesque and Unbounded (SIL Open Font License).</li></ul>
  <p class="fine">Meridian is independent and isn't affiliated with National Geographic or any official geography bee.</p>
  <p class="fine">Contact: <a href="mailto:${MAIL}">${MAIL}</a></p>
  <button class="btn" data-close type="button">Close</button>`;modal('#mInfo',true)}
-function openPrivacy(){$('#infoBody').innerHTML=`<h2>Privacy</h2>
- <p class="lead">No accounts, no ads, no trackers.</p><ul class="info">
- <li>Your progress, streak, practice deck and settings are stored only in this browser, on this device. Clearing site data or switching devices starts you fresh. ${OWN&&FBCFG?'If you sign in with Google, your progress, practice deck, name and email are kept in our database (Google Firebase) so they follow you to other devices. Delete them any time: Menu, then Delete my saved progress.':'Signing in, coming soon, will keep it safe across devices.'}</li>
- <li>What you type stays on your device. Meridian doesn't collect, sell or share personal data.</li>
+function openPrivacy(){const own=OWN&&FBCFG;$('#infoBody').innerHTML=`<h2>Privacy</h2>
+ <p class="lead">No ads, no trackers.${own?' Signing in is optional.':''}</p><ul class="info">
+ <li>Your progress, streak, practice deck and settings are stored in this browser, on this device.${own?' If you sign in with Google, your progress, practice deck, the name you pick for boards, and your Google name and email are kept in our database (Google Firebase) so they follow you to other devices. Delete them any time: Menu, then Delete my saved progress.':' Clearing site data or switching devices starts you fresh.'}</li>
+ ${own?`<li>Friends boards: the people on a board you join see the name you pick, today's leagues and right or wrong marks, your streak and your total leagues. Leave a board to remove your entry.</li>
+ <li>When anyone finishes a voyage, a counter for that day goes up by one. It is one number per day and says nothing about who played.</li>
+ <li>Feedback and reports go to our database. Add your email only if you want a reply.</li>
+ <li>Fonts come from Google Fonts and sign-in runs through Google, so Google sees your IP address, as with any website. The site is hosted on GitHub Pages, which keeps standard visit logs.</li>`
+ :`<li>What you type stays on your device. Meridian doesn't collect, sell or share personal data.</li>
  <li>Fonts load from Google Fonts, which sees your IP address when it sends them, as any website would.</li>
  <li>This page is hosted on claude.ai, which may keep standard visit logs under <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">Anthropic's privacy policy</a>.</li>
- <li>Feedback and reports are sent from your own email app. Your address and message are used only to reply and to fix the game.</li></ul>
+ <li>Feedback and reports are sent from your own email app. Your address and message are used only to reply and to fix the game.</li>`}</ul>
  <p class="fine">Questions: <a href="mailto:${MAIL}">${MAIL}</a> · Updated December 2026</p>
  <button class="btn" data-close type="button">Close</button>`;modal('#mInfo',true)}
 /* a report about one question (or general feedback when q is null): always a way back, always an ending */
@@ -2409,7 +2524,7 @@ function mountSplash(){
  mountGlobe($('#sglobe'));
  $('#sgo').textContent=allDone()?'See result':G.res.some(r=>r.done)?'Resume':'Set sail';
  const go=()=>{const s=$('#splash');s.classList.add('out');setTimeout(()=>s.remove(),800)};
- $('#sgo').onclick=()=>{go();if(allDone()){view='done';render()}else startPlay()};
+ $('#sgo').onclick=()=>{go();if(allDone()){view='done';render()}else startPlay();if(OWN&&ls.get(KINV)){let t=0;const w=()=>{if(document.querySelector('.modal.on')&&t++<120)return setTimeout(w,500);openCrews()};setTimeout(w,900)}};
  const onKey=e=>{if(!$('#splash')){document.removeEventListener('keydown',onKey);return}if(e.key==='Enter')$('#sgo').click()};document.addEventListener('keydown',onKey)}
 
 /* studio (owner build only) */
