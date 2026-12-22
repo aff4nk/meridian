@@ -1275,7 +1275,7 @@ function grade(v,q){if(matches(v,q.names))return 'ok';if(q.half&&matches(v,q.hal
 const gainOf=(o,i,cl)=>(o==='ok'||o==='half')?worth(i,cl):0;
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const OWN=(()=>{try{const h=location.hostname||'';return !(location.protocol==='file:'||!h||/claude|anthropic|usercontent|localhost|^127\.|^0\.0\.0\.0$/.test(h))}catch(e){return false}})();
-const NEWSITE='';   /* the game's own address once it is live, e.g. 'https://playmeridian.io' */
+const NEWSITE='https://play-meridian.io';   /* the game's own address once it is live, e.g. 'https://playmeridian.io' */
 const FBCFG={apiKey:"AIzaSyD-6ixwJ2k1L5mTtfhSP5fft6k57F8vLtQ",authDomain:"meridian-a0692.firebaseapp.com",projectId:"meridian-a0692",storageBucket:"meridian-a0692.firebasestorage.app",messagingSenderId:"647593198396",appId:"1:647593198396:web:f288dd6fdef09b5bffd439"};   /* Firebase web config: public by design; the Firestore rules protect the data. No analytics. */
 const KP='meridian.v9.p',KD='meridian.v17.daily',KS='meridian.v9.seen';
 /* progress carried over from the claude.ai version: one tap, no code to copy */
