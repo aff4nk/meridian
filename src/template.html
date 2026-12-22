@@ -2035,7 +2035,10 @@ function goToday(){if(allDone()){view='done';render();return}if(G.res.some(r=>r.
 function reloadP(){const st=ls.get(KP);if(!st)return;Object.keys(P).forEach(k=>delete P[k]);Object.assign(P,{xp:0,played:0},st);P.tips=Object.assign({},P.tips||{})}
 function newDay(){document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on'));const s=$('#splash');if(s)s.remove();reloadP();load();mountScene();view='home';render();layout();showTitle()}
 function dayCheck(){if(!G||dayNum()===G.day)return;if(view==='play'&&G.res.some(r=>r.done)&&!allDone())return;if(view==='done'&&G.fin&&Date.now()-G.fin<6e5)return;newDay()}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});addEventListener('pageshow',e=>{if(e.persisted)dayCheck()});addEventListener('focus',()=>dayCheck());
+/* An open tab updates itself to the newest version when it comes back, unless you're in the middle of a puzzle (once per version, so a slow cache can't loop it). */
+let VCT=0;async function verCheck(){if(!OWN||Date.now()-VCT<3e5)return;VCT=Date.now();try{const j=await (await fetch('/version.json?t='+Date.now(),{cache:'no-store'})).json();
+ if(!j||!j.v||j.v===VER||ls.get('meridian.updatedTo')===j.v)return;if(view==='play'&&G.res.some(r=>r.done)&&!allDone())return;if(document.querySelector('.modal.on'))return;ls.set('meridian.updatedTo',j.v);location.reload()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){dayCheck();verCheck()}});addEventListener('pageshow',e=>{if(e.persisted)dayCheck()});addEventListener('focus',()=>dayCheck());
 {const t=setInterval(()=>{if(!document.hidden)dayCheck()},60000);if(t&&t.unref)t.unref()}   /* unref: lets the Node logic tests exit */
 /* Two tabs: when another tab saves progress, this one picks it up (a day finished there shows finished here). */
 addEventListener('storage',e=>{if(e.key===KDK){try{pdSync()}catch(x){}return}if(e.key!==KP||!e.newValue)return;reloadP();
@@ -2391,7 +2394,7 @@ function openLog(){const r=routeFor(G.day),br=bearing(G.from,G.dest),a=annFor(da
  modal('#mLog',true)}
 
 /* ---- menu, about, privacy, feedback and reports ---- */
-const MAIL='play.meridian@gmail.com',VER='v61';
+const MAIL='play.meridian@gmail.com',VER='v62';
 const MI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IMGIC=MI('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>');const MAPIC=MI('<path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/>'),LISTIC=MI('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>');
 const MICONS={home:MI('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),help:MI('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 3.6"/><path d="M12 16.8v.2"/>'),
