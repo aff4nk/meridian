@@ -49,6 +49,9 @@ Visual checks: `python3 tests/mapgal.py tests/out/maps.png 6,7,8 402x230 mid2,en
 - **Days.** Day 0 is 15 Dec 2026 (UTC). `pickDaily(day)` picks five questions (easy, easy, medium, medium, hard),
   five different categories, at most two country answers, no question repeated for 100+ days (`tests/schedule.js`).
   `DAYS` holds each day's voyage leg; `PIN` pins the current day's set.
+  The day turns over at each player's local midnight, so friends in different time zones can be a day apart for a few
+  hours. Day N is the same puzzle for everyone, so boards compare by day number: each member entry carries the latest
+  day played and the one before (`pday`, `ptoday`, `po`), and the viewer sees results for their own day number.
 - **Scoring.** Every day is worth 100 leagues: questions are worth 10, 15, 20, 25, 30; a clue halves one question.
   Leagues add up across days into ships (Raft 0, Skiff 250, Cutter 750, Schooner 1600, Galleon 3000, Flagship 6000).
   Leagues never go down.

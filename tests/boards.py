@@ -20,7 +20,10 @@ FB={auth:{},db:{},U,F,user:null};
 const d=dayNum();store['crews/%s']={name:'hunties',owner:'u2'};
 store['crews/%s/members/u2']={name:'Annie',day:d,today:85,streak:4,xp:330,o:'ooomo'};
 store['crews/%s/members/u3']={name:'Preeti',day:d,today:55,streak:2,xp:190,o:'oomom'};
-store['crews/%s/members/u4']={name:'Alap',day:d-1,today:70,streak:6,xp:600,o:'ooooo'};})()""".replace('%s', CREW)
+store['crews/%s/members/u4']={name:'Alap',day:d-1,today:70,streak:6,xp:600,o:'ooooo'};
+store['crews/%s/members/u5']={name:'Kiran',day:d+1,today:40,streak:3,xp:100,o:'oommm',pday:d,ptoday:70,po:'ooomm'};
+store['crews/%s/members/u6']={name:'Zed',day:d,today:0,streak:1,xp:20,o:''};
+const set0=F.setDoc;F.setDoc=async(r,d,o)=>{if(window.__oldRules&&d&&'pday' in d){const e=new Error('denied');e.code='permission-denied';throw e}return set0(r,d,o)};})()""".replace('%s', CREW)
 
 def route(rt):
     u = rt.request.url.replace(HOST, '').split('#')[0].split('?')[0] or '/'
@@ -54,6 +57,9 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#crewBody [data-c=join]').click()"); pg.wait_for_timeout(900)
     t = pg.evaluate("document.getElementById('crList').innerText")
     ok('board lists everyone, ranked', t.find('Annie') < t.find('Preeti') and 'Alap' in t and 'not yet' in t, t[:200])
+    rows = pg.evaluate("[...document.querySelectorAll('#crList .crr')].map(e=>e.querySelector('.crnm').childNodes[0].textContent.trim()+':'+((e.querySelector('.crs')||{}).textContent||'-'))")
+    ok('a friend already on the next day still shows today\'s score', 'Kiran:70' in rows and rows.index('Kiran:70') == 1, str(rows))
+    ok('an entry with no answers today is not yet', 'Zed:-' in rows, str(rows))
     ok('my entry is on the board', pg.evaluate("!!window.__db['crews/%s/members/me']" % CREW))
     pg.screenshot(path=f'{OUT}/board_3_board.png')
     # finish the day: 4 right
@@ -63,7 +69,18 @@ with sync_playwright() as p:
     ok('my score posted on finishing', me and me['day'] == pg.evaluate("dayNum()") and me['today'] == pg.evaluate("dayScore().e") and me['o'] == 'oomoo', str(me))
     ok('day counted once', pg.evaluate("(window.__db['stats/'+dayNum()]||{}).n") == 1)
     line = pg.evaluate("(document.querySelector('#crln .sl1')||{}).innerText||''")
-    ok('result line shows my place', 'hunties' in line and 'of 3 so far' in line, line)
+    ok('result line shows my place', 'hunties' in line and 'of 4 so far' in line, line)
+    # the next morning in my time zone: my entry keeps yesterday's result for friends still on yesterday
+    pg.evaluate("DOFF+=1;crewPostAll()"); pg.wait_for_timeout(500)
+    me2 = pg.evaluate("window.__db['crews/%s/members/me']" % CREW)
+    ok('after my midnight: yesterday kept for friends behind me', me2['day'] == me['day'] and me2['today'] == me['today'] and me2['o'] == me['o'], str(me2))
+    pg.evaluate("P.hist[dayNum()]={s:30,o:'ommmm'};P.last=dayNum();crewPostAll()"); pg.wait_for_timeout(500)
+    me3 = pg.evaluate("window.__db['crews/%s/members/me']" % CREW)
+    ok('after playing the next day: the day before rides along', me3['day'] == me['day'] + 1 and me3.get('pday') == me['day'] and me3.get('ptoday') == me['today'], str(me3))
+    pg.evaluate("window.__oldRules=true;crewPostAll()"); pg.wait_for_timeout(500)
+    me4 = pg.evaluate("window.__db['crews/%s/members/me']" % CREW)
+    ok('older rules: still saves, without the day before', me4['day'] == me['day'] + 1 and 'pday' not in me4, str(me4))
+    pg.evaluate("window.__oldRules=false;delete P.hist[dayNum()];P.last=dayNum()-1;DOFF-=1;crewPostAll()"); pg.wait_for_timeout(500)
     pg.screenshot(path=f'{OUT}/board_4_result.png', full_page=True)
     pg.evaluate("document.getElementById('crln').click()"); pg.wait_for_timeout(900)
     pg.screenshot(path=f'{OUT}/board_5_after.png')

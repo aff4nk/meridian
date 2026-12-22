@@ -48,13 +48,17 @@ service cloud.firestore {
         allow read: if signedIn() && exists(/databases/$(database)/documents/crews/$(cid)/members/$(request.auth.uid));
         allow create, update: if signedIn() && request.auth.uid == uid
           && exists(/databases/$(database)/documents/crews/$(cid))
-          && request.resource.data.keys().hasOnly(['name', 'day', 'today', 'streak', 'xp', 'o', 'updated'])
+          && request.resource.data.keys().hasOnly(['name', 'day', 'today', 'streak', 'xp', 'o', 'updated', 'pday', 'ptoday', 'po'])
           && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20
           && request.resource.data.day is int && request.resource.data.day >= -1 && request.resource.data.day < 100000
           && request.resource.data.today is int && request.resource.data.today >= 0 && request.resource.data.today <= 100
           && request.resource.data.streak is int && request.resource.data.streak >= 0 && request.resource.data.streak < 100000
           && request.resource.data.xp is int && request.resource.data.xp >= 0 && request.resource.data.xp < 10000000
           && request.resource.data.o is string && request.resource.data.o.size() <= 5
+          // the day before your latest, so friends whose midnight comes later still see it
+          && (!('pday' in request.resource.data) || (request.resource.data.pday is int && request.resource.data.pday >= -1 && request.resource.data.pday < 100000))
+          && (!('ptoday' in request.resource.data) || (request.resource.data.ptoday is int && request.resource.data.ptoday >= 0 && request.resource.data.ptoday <= 100))
+          && (!('po' in request.resource.data) || (request.resource.data.po is string && request.resource.data.po.size() <= 5))
           && request.resource.data.updated == request.time;
         allow delete: if signedIn() && request.auth.uid == uid;
       }

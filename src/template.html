@@ -2114,20 +2114,29 @@ const crewLink=id=>`${location.origin}/?crew=${id}`;
 function gName(){const u=FB&&FB.user;return dispName(((u&&u.displayName)||'').split(' ')[0])||'Sailor'}
 const nickFor=c=>dispName((c&&c.me)||P.name||gName())||'Sailor';
 /* what a board shows about you: the name you chose, today's leagues and marks once you've sailed, your streak and total */
-function memberDoc(nick){const d=dayNum(),h=(P.hist||{})[d],sailed=P.last===d&&!!h;
- return{name:dispName(nick)||'Sailor',day:sailed?d:(P.last==null?-1:P.last),today:sailed?Math.max(0,Math.min(100,Math.round(h.s||0))):0,streak:curStreak(),xp:Math.max(0,Math.round(P.xp||0)),o:sailed?String(h.o||'').slice(0,5):'',updated:FB.F.serverTimestamp()}}
+/* Days are numbered puzzles: day N has the same five questions for everyone, whatever their time zone. So a board
+   compares results for the viewer's day number. Your entry carries your latest day and the one before it, so a friend
+   whose midnight comes later (Central vs Pacific) still sees the day you both played after you've moved on. */
+const sc100=v=>Math.max(0,Math.min(100,Math.round(v||0)));
+function memberDoc(nick){const H=P.hist||{},L=P.last,h=L!=null?H[L]:null,pv=L!=null?H[L-1]:null,full=x=>x&&typeof x.o==='string'&&x.o.length===5;
+ const o={name:dispName(nick)||'Sailor',day:L==null?-1:L,today:full(h)?sc100(h.s):0,streak:curStreak(),xp:Math.max(0,Math.round(P.xp||0)),o:full(h)?h.o:'',updated:FB.F.serverTimestamp()};
+ if(full(pv)){o.pday=L-1;o.ptoday=sc100(pv.s);o.po=pv.o}return o}
+/* until the owner publishes the rules that allow the earlier day, save the entry without it */
+async function putMember(id,doc){const r=FB.F.doc(FB.db,'crews',id,'members',FB.user.uid);try{await FB.F.setDoc(r,doc)}catch(e){if(e&&e.code==='permission-denied'&&'pday' in doc){const d=Object.assign({},doc);delete d.pday;delete d.ptoday;delete d.po;await FB.F.setDoc(r,d)}else throw e}}
 async function crewPostAll(only){if(!(FB&&FB.user))return;const cs=myCrews().filter(c=>!only||c.id===only);if(!cs.length)return;
- await Promise.all(cs.map(c=>FB.F.setDoc(FB.F.doc(FB.db,'crews',c.id,'members',FB.user.uid),memberDoc(nickFor(c))).catch(()=>{})))}
+ await Promise.all(cs.map(c=>putMember(c.id,memberDoc(nickFor(c))).catch(()=>{})))}
 async function crewCreate(name,nick){const f=await fbInit();if(!f||!f.user)throw new Error('signin');const id=newCrewId(),n=crewName(name)||'Our crew';
  await f.F.setDoc(f.F.doc(f.db,'crews',id),{name:n,owner:f.user.uid,created:f.F.serverTimestamp()});return crewJoin(id,n,nick)}
 async function crewJoin(id,name,nick){const f=await fbInit();if(!f||!f.user)throw new Error('signin');
  if(!name){const s=await f.F.getDoc(f.F.doc(f.db,'crews',id));if(!s.exists())throw new Error('gone');name=s.data().name}
- nick=dispName(nick)||gName();await f.F.setDoc(f.F.doc(f.db,'crews',id,'members',f.user.uid),memberDoc(nick));
+ nick=dispName(nick)||gName();await putMember(id,memberDoc(nick));
  P.crews=myCrews().filter(c=>c.id!==id).concat([{id,name:crewName(name),me:nick,mt:Date.now()}]).slice(-CREWMAX);if(P.left)delete P.left[id];ls.set(KP,P);ls.set(KCRW,id);fbPush();return id}
 async function crewLeave(id){const f=await fbInit();if(f&&f.user)try{await f.F.deleteDoc(f.F.doc(f.db,'crews',id,'members',f.user.uid))}catch(e){}
  P.crews=myCrews().filter(c=>c.id!==id);P.left=Object.assign({},P.left||{},{[id]:Date.now()});ls.set(KP,P);fbPush()}
 async function crewMembers(id){const f=await fbInit();if(!f||!f.user)return null;const q=await f.F.getDocs(f.F.collection(f.db,'crews',id,'members')),d=dayNum();
- return q.docs.map(x=>Object.assign({uid:x.id},x.data())).map(m=>Object.assign(m,{played:m.day===d,streak:m.day>=d-1?(m.streak||0):0,me:m.uid===f.user.uid}))
+ const full=o=>typeof o==='string'&&o.length===5;
+ return q.docs.map(x=>Object.assign({uid:x.id},x.data())).map(m=>{const r=m.day===d&&full(m.o)?{t:m.today,o:m.o}:m.pday===d&&full(m.po)?{t:m.ptoday,o:m.po}:null;
+  return Object.assign(m,{played:!!r,today:r?sc100(r.t):0,o:r?r.o:'',streak:m.day>=d-1?(m.streak||0):0,me:m.uid===f.user.uid})})
   .sort((a,b)=>(b.played-a.played)||(b.played?(b.today-a.today):0)||(b.streak-a.streak)||(b.xp-a.xp)||String(a.name).localeCompare(String(b.name)))}
 const ordinal=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 /* an invite link opens the board after the title screen */
@@ -2341,7 +2350,7 @@ function openLog(){const r=routeFor(G.day),br=bearing(G.from,G.dest),a=annFor(da
  modal('#mLog',true)}
 
 /* ---- menu, about, privacy, feedback and reports ---- */
-const MAIL='play.meridian@gmail.com',VER='v57';
+const MAIL='play.meridian@gmail.com',VER='v58';
 const MI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IMGIC=MI('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>');const MAPIC=MI('<path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/>'),LISTIC=MI('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>');
 const MICONS={home:MI('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),help:MI('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 3.6"/><path d="M12 16.8v.2"/>'),
@@ -2378,7 +2387,7 @@ function openAbout(){$('#infoBody').innerHTML=`<h2>About Meridian</h2>
 function openPrivacy(){const own=OWN&&FBCFG;$('#infoBody').innerHTML=`<h2>Privacy</h2>
  <p class="lead">No ads, no trackers.${own?' Signing in is optional.':''}</p><ul class="info">
  <li>Your progress, streak, practice deck and settings are stored in this browser, on this device.${own?' If you sign in with Google, your progress, practice deck, the name you pick for boards, and your Google name and email are kept in our database (Google Firebase) so they follow you to other devices. Delete them any time: Menu, then Delete my saved progress.':' Clearing site data or switching devices starts you fresh.'}</li>
- ${own?`<li>Friends boards: the people on a board you join see the name you pick, today's leagues and right or wrong marks, your streak and your total leagues. Leave a board to remove your entry.</li>
+ ${own?`<li>Friends boards: the people on a board you join see the name you pick, your leagues and right or wrong marks for your last two days played, your streak and your total leagues. Leave a board to remove your entry.</li>
  <li>When anyone finishes a voyage, a counter for that day goes up by one. It is one number per day and says nothing about who played.</li>
  <li>Feedback and reports go to our database. Add your email only if you want a reply.</li>
  <li>Fonts come from Google Fonts and sign-in runs through Google, so Google sees your IP address, as with any website. The site is hosted on GitHub Pages, which keeps standard visit logs.</li>`
