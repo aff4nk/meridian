@@ -16,3 +16,4 @@ for s in 390x844 320x640 1280x800; do python3 tests/layout.py $s | grep -i errs 
 python3 tests/help.py | tail -1             # How to play shows on the first visit only
 python3 tests/ownsite.py | grep -i "errors"  # the play-meridian.io build: carry link, sign-in menu, report Send
 for s in 402x874 1280x800; do python3 tests/boards.py $s | grep FAILS; done  # friends boards: invite, join, score, switch, leave
+python3 tests/devices.py | grep FAILS   # one account on two devices: a finished day shows everywhere, counted once

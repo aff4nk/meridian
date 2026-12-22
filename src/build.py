@@ -43,9 +43,11 @@ write(p('build', 'game.js'), m.group(1))
 
 # own site: absolute preview tags so link previews work everywhere
 base = 'https://' + DOMAIN
-W = S.replace('<meta property="og:image" content="og.png">',
-              f'<meta property="og:image" content="{base}/og.png">\n<meta property="og:url" content="{base}/">\n'
-              f'<link rel="canonical" href="{base}/">\n<meta name="twitter:card" content="summary_large_image">')
+# The image URL carries a hash of the image, so apps that cached an old preview fetch the new one. No og:url or
+# canonical: Facebook and Messenger would otherwise show the root page's cached preview for every invite link.
+import hashlib
+ogv = hashlib.md5(open(p('site', 'og.png'), 'rb').read()).hexdigest()[:8]
+W = S.replace('<meta property="og:image" content="og.png">', f'<meta property="og:image" content="{base}/og.png?v={ogv}">')
 write(p('site', 'index.html'), W)
 write(p('site', 'CNAME'), DOMAIN + '\n')
 print('built: site/index.html', os.path.getsize(p('site', 'index.html')), 'bytes; build/game, build/studio, build/game.js')
