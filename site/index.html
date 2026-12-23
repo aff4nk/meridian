@@ -2093,7 +2093,7 @@ function play(){if(G.idx>=5){view='done';return render()}const i=(G.look!=null&&
  ${res}</div>`;
  {const gu=$('#gup');if(gu)gu.onclick=()=>{const g=$('#g');G.held=g?g.value:'';G.gu=i;render();const y=$('#gyes');if(y&&FINE)y.focus({preventScroll:true})}}
  {const y=$('#gyes');if(y){y.onclick=()=>{G.gu=null;G.held='';answer(null)};$('#gno').onclick=()=>{G.gu=null;render();const g=$('#g');if(g){g.value=G.held||'';G.held='';g.focus({preventScroll:true})}}}}
- {const cb=$('#clb');if(cb&&G.clue==null)cb.onclick=()=>{G.clue=i;save();srSay('Clue: '+q.cl);render();const g=$('#g');if(g&&FINE)g.focus({preventScroll:true})}}
+ {const cb=$('#clb');if(cb&&G.clue==null)cb.onclick=()=>{const gv=($('#g')||{}).value||'';G.clue=i;save();srSay('Clue: '+q.cl);render();const g=$('#g');if(g){g.value=gv;if(FINE)g.focus({preventScroll:true})}}}
  msg='';if(live)qTick();
  if(r.done){$('#nx').onclick=()=>{if(i<G.idx){G.look=i+1>=G.idx?null:i+1;render();return}G.look=null;G.idx=i+1;if(G.idx>=5){finish();view='done'}save();render()};if(FINE)$('#nx').focus({preventScroll:true})}
  if(r.done||G.gu===i||sg)setTimeout(()=>{const n=$('#nx')||$('#gno')||$('#dyN');if(!n)return;const nb=n.getBoundingClientRect().bottom;if(nb>innerHeight-12)scrollTo({top:scrollY+nb-innerHeight+16,behavior:'smooth'})},r.done?420:60)
@@ -2424,7 +2424,7 @@ function openLog(){const r=routeFor(G.day),br=bearing(G.from,G.dest),a=annFor(da
  modal('#mLog',true)}
 
 /* ---- menu, about, privacy, feedback and reports ---- */
-const MAIL='play.meridian@gmail.com',VER='v64';
+const MAIL='play.meridian@gmail.com',VER='v65';
 const MI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IMGIC=MI('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>');const MAPIC=MI('<path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/>'),LISTIC=MI('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>');
 const MICONS={home:MI('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),help:MI('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 3.6"/><path d="M12 16.8v.2"/>'),
