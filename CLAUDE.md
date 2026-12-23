@@ -99,8 +99,9 @@ helper, see the workflow), so the account picker says play-meridian.io.
 Authorized domains: play-meridian.io, www.play-meridian.io. OAuth redirect URI: `https://play-meridian.io/__/auth/handler`.
 Firebase only runs on the own site (`OWN` is false on claude.ai and localhost).
 
-Collections: `users/{uid}` (saved progress), `reports` (feedback, create-only), `crews/{id}` and
-`crews/{id}/members/{uid}` (friends boards), `stats/{day}` (anonymous count of finished voyages).
+Collections: `users/{uid}` (saved progress), `reports` (feedback, create-only), `crews/{id}`,
+`crews/{id}/members/{uid}` and `crews/{id}/answers/{uid}_{day}` (friends boards; answers readable only by members who
+finished that day), `stats/{day}` (anonymous count of finished voyages).
 The admin inbox is `site/admin.html` (owner emails listed in `firestore.rules`).
 
 Claude cannot open the Firebase console: when `firestore.rules` changes, give the owner the whole file to paste.

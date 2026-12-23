@@ -1188,6 +1188,17 @@ p,dd,li,.tipbox p,.shipln .sl1{text-wrap:pretty}h1,h2,h3,.rhd{text-wrap:balance}
  .dknav{margin-top:10px}
 }
 @keyframes sheetpop{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+/* v66: friends' answers on boards */
+.crr.tap{cursor:pointer}.crr.tap:hover{border-color:rgba(224,184,101,.35)}.crr.tap:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.crr.open{border-color:rgba(224,184,101,.45)}
+.cra{grid-column:1/-1;margin:8px 0 2px;padding-top:10px;border-top:1px solid var(--line)}
+.cral{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.cral li{display:grid;grid-template-columns:10px 16px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:14.5px}
+.cran{font:600 12px var(--body);color:var(--mist);text-align:center}
+.crat{color:var(--cream);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crat em{font-style:normal;color:var(--mist)}.crat small{font-size:11.5px;color:var(--brass);margin-left:4px}
+.crac{font-size:13px;color:#7fd3ae;white-space:nowrap;text-align:right}.crac small{font-size:11px;color:var(--mist);margin-right:5px;text-transform:uppercase;letter-spacing:.08em}
+.crafine{margin:0;font-size:13px;color:var(--mist)}
+.crhint{margin:10px 0 0;font-size:13px;color:var(--mist);text-align:center}
 /* v63: the question clock */
 .qclk{display:inline-flex;align-items:center;gap:6px;flex:none;font:700 14px var(--body);color:var(--cream);font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .qclk svg{width:18px;height:18px;transform:rotate(-90deg)}.qclk circle{fill:none;stroke-width:2.6}
@@ -2158,7 +2169,7 @@ async function fbPull(){const r=fbRef();if(!r)return;switchOwner(FB.user.uid);tr
   if(adoptDay()){const sg=$('#sgo');if(sg)sg.textContent='See result';if(view==='play')view='done';try{mountScene();layout()}catch(e){}}render()}
  fbPush();crewPostAll().catch(()=>{}).then(()=>{const cs=myCrews();if(cs.length)return crewMembers(crewTab(cs))}).catch(()=>{})}catch(e){console.warn('sync',e)}}
 let fbPT=0;function fbPush(){const r=fbRef();if(!r)return;clearTimeout(fbPT);fbPT=setTimeout(()=>{try{FB.F.setDoc(r,{p:JSON.parse(JSON.stringify(P)),deck:deck().slice(-200),updated:FB.F.serverTimestamp()}).catch(()=>{})}catch(e){}},800)}
-async function fbForget(){const r=fbRef();if(!r)return;for(const c of myCrews())try{await FB.F.deleteDoc(FB.F.doc(FB.db,'crews',c.id,'members',FB.user.uid))}catch(e){}P.crews=[];ls.set(KP,P);try{await FB.F.deleteDoc(r)}catch(e){}await fbSignOut()}
+async function fbForget(){const r=fbRef();if(!r)return;for(const c of myCrews()){for(const d of ansDays())try{await FB.F.deleteDoc(FB.F.doc(FB.db,'crews',c.id,'answers',FB.user.uid+'_'+d))}catch(e){}try{await FB.F.deleteDoc(FB.F.doc(FB.db,'crews',c.id,'members',FB.user.uid))}catch(e){}}P.crews=[];ls.set(KP,P);try{await FB.F.deleteDoc(r)}catch(e){}await fbSignOut()}
 async function fbReport(o){const f=await fbInit();if(!f)throw new Error('offline');const u=f.user;
  await f.F.addDoc(f.F.collection(f.db,'reports'),{subj:String(o.subj).slice(0,200),body:String(o.body).slice(0,3800),reason:String(o.reason||'').slice(0,80),email:o.email?String(o.email).slice(0,200):null,uid:u?u.uid:null,ver:VER,day:G.day,created:f.F.serverTimestamp()})}
 function acctUI(){const m=$('#mMenu');if(m&&m.classList.contains('on'))openMenu();const c=$('#mCrew');if(c&&c.classList.contains('on'))drawCrews();crewRow()}
@@ -2184,14 +2195,22 @@ function memberDoc(nick){const H=P.hist||{},L=P.last,h=L!=null?H[L]:null,pv=L!=n
 /* until the owner publishes the rules that allow the earlier day, save the entry without it */
 async function putMember(id,doc){const r=FB.F.doc(FB.db,'crews',id,'members',FB.user.uid);try{await FB.F.setDoc(r,doc)}catch(e){if(e&&e.code==='permission-denied'&&'pday' in doc){const d=Object.assign({},doc);delete d.pday;delete d.ptoday;delete d.po;await FB.F.setDoc(r,d)}else throw e}}
 async function crewPostAll(only){if(!(FB&&FB.user))return;const cs=myCrews().filter(c=>!only||c.id===only);if(!cs.length)return;
- await Promise.all(cs.map(c=>putMember(c.id,memberDoc(nickFor(c))).catch(()=>{})))}
+ await Promise.all(cs.map(c=>putMember(c.id,memberDoc(nickFor(c))).catch(()=>{}).then(()=>putAnswers(c.id))))}
+/* What you typed, so friends who've finished the same day can compare. The database only lets a member read them once
+   their own entry shows that day finished, so nobody can peek before playing. */
+const ansDays=()=>{const L=P.last;return L==null?[]:[L,L-1].filter(d=>{const h=(P.hist||{})[d];return h&&typeof h.o==='string'&&h.o.length===5&&Array.isArray(h.v)})};
+async function putAnswers(cid){if(!(FB&&FB.user))return;const u=FB.user.uid;
+ await Promise.all(ansDays().map(d=>{const h=P.hist[d];return FB.F.setDoc(FB.F.doc(FB.db,'crews',cid,'answers',u+'_'+d),{uid:u,day:d,a:[0,1,2,3,4].map(i=>String(h.v[i]||'').slice(0,40)),o:h.o,c:typeof h.c==='number'&&h.c>=0&&h.c<5?h.c:-1,updated:FB.F.serverTimestamp()}).catch(()=>{})}))}
+const ANSC={};
+async function getAnswers(cid,uid,d){const k=cid+'/'+uid+'_'+d;if(ANSC[k])return ANSC[k];const f=await fbInit();if(!f||!f.user)return null;
+ const x=await f.F.getDoc(f.F.doc(f.db,'crews',cid,'answers',uid+'_'+d));const v=x.exists()?x.data():null;if(v)ANSC[k]=v;return v}
 async function crewCreate(name,nick){const f=await fbInit();if(!f||!f.user)throw new Error('signin');const id=newCrewId(),n=crewName(name)||'Our crew';
  await f.F.setDoc(f.F.doc(f.db,'crews',id),{name:n,owner:f.user.uid,created:f.F.serverTimestamp()});return crewJoin(id,n,nick)}
 async function crewJoin(id,name,nick){const f=await fbInit();if(!f||!f.user)throw new Error('signin');
  if(!name){const s=await f.F.getDoc(f.F.doc(f.db,'crews',id));if(!s.exists())throw new Error('gone');name=s.data().name}
  nick=dispName(nick)||gName();await putMember(id,memberDoc(nick));
  P.crews=myCrews().filter(c=>c.id!==id).concat([{id,name:crewName(name),me:nick,mt:Date.now()}]).slice(-CREWMAX);if(P.left)delete P.left[id];ls.set(KP,P);ls.set(KCRW,id);fbPush();return id}
-async function crewLeave(id){const f=await fbInit();if(f&&f.user)try{await f.F.deleteDoc(f.F.doc(f.db,'crews',id,'members',f.user.uid))}catch(e){}
+async function crewLeave(id){const f=await fbInit();if(f&&f.user){for(const d of ansDays())try{await f.F.deleteDoc(f.F.doc(f.db,'crews',id,'answers',f.user.uid+'_'+d))}catch(e){}try{await f.F.deleteDoc(f.F.doc(f.db,'crews',id,'members',f.user.uid))}catch(e){}}
  P.crews=myCrews().filter(c=>c.id!==id);P.left=Object.assign({},P.left||{},{[id]:Date.now()});ls.set(KP,P);fbPush()}
 /* the last board you loaded today, so it shows at once and refreshes underneath */
 const KCC='meridian.crewcache';
@@ -2243,14 +2262,30 @@ function boardShell(b,head,wire,cs){const id=crewTab(cs),cur=cs.find(c=>c.id===i
   <p class="crlinks"><button class="link" type="button" data-c="rename">Your name here: ${esc(nickFor(cur))}</button> · <button class="link" type="button" data-c="new">New board</button> · <button class="link" type="button" data-c="leave">Leave board</button></p>`;
  wire();const c=ccGet(id);if(c)paintBoard(c);return id}
 function paintBoard(ms){const L=$('#crList');if(!L)return;
- const all=CREWV.view==='all',sailed=ms.filter(m=>m.played).length,dot=c=>`<i class="crd ${c==='o'?'ok':c==='m'?'miss':c==='p'?'pass':''}"></i>`;let rk=0,last=null;
+ const all=CREWV.view==='all',sailed=ms.filter(m=>m.played).length,seen=!all&&!!(P.hist||{})[dayNum()];
  const rows=all?ms.slice().sort((a,b)=>(b.xp-a.xp)||(b.streak-a.streak)||String(a.name).localeCompare(String(b.name))):ms;
- const ship=m=>RANKS[rankIdx(Math.max(0,m.xp||0))].ship,nm=m=>`<span class="crn"><span class="crnm">${esc(m.name)}${m.me?' <em>you</em>':''}</span><small class="crlv">${esc(ship(m))} · ${all?`ship ${rankIdx(Math.max(0,m.xp||0))+1} of ${RANKS.length}`:`${(m.xp||0).toLocaleString()} leagues`}</small></span>`;
- L.innerHTML=`<div class="crhd"><p class="crcount">${all?'Ranked by total leagues':`${sailed} of ${ms.length} sailed today`}</p><div class="crseg" role="tablist" aria-label="Rank by"><button type="button" role="tab" aria-selected="${!all}" class="${all?'':'on'}" data-c="view" data-v="today">Today</button><button type="button" role="tab" aria-selected="${all}" class="${all?'on':''}" data-c="view" data-v="all">All time</button></div></div><ol class="crrows">${rows.map((m,i)=>{
-  if(all){if(m.xp!==last){rk=i+1;last=m.xp}return `<li class="crr${m.me?' me':''}"><span class="crk">${rk}</span>${nm(m)}<span class="crm"></span><b class="crs">${(m.xp||0).toLocaleString()}</b><span class="crst" aria-label="${m.streak}-day streak">${m.streak?FLAME+m.streak:''}</span></li>`}
-  if(m.played){if(m.today!==last){rk=i+1;last=m.today}}
-  return `<li class="crr${m.me?' me':''}${m.played?'':' wait'}"><span class="crk">${m.played?rk:''}</span>${nm(m)}${m.played?`<span class="crm" aria-label="${(m.o.match(/o/g)||[]).length} of 5 right">${[...m.o.padEnd(5,'-')].map(dot).join('')}</span><b class="crs">${m.today}</b>`:`<span class="crw">not yet</span>`}<span class="crst" aria-label="${m.streak}-day streak">${m.streak?FLAME+m.streak:''}</span></li>`}).join('')}</ol>`;
- L.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>crewAct(e.dataset.c,e))}
+ let rk=0,last=null;rows.forEach((m,i)=>{const v=all?m.xp:m.today;if(all||m.played){if(v!==last){rk=i+1;last=v}m.rk=rk}else m.rk=0});
+ L.innerHTML=`<div class="crhd"><p class="crcount">${all?'Ranked by total leagues':`${sailed} of ${ms.length} sailed today`}</p><div class="crseg" role="tablist" aria-label="Rank by"><button type="button" role="tab" aria-selected="${!all}" class="${all?'':'on'}" data-c="view" data-v="today">Today</button><button type="button" role="tab" aria-selected="${all}" class="${all?'on':''}" data-c="view" data-v="all">All time</button></div></div><ol class="crrows">${rows.map(m=>{
+  if(all)return `<li class="crr${m.me?' me':''}">${rowIn(m,true)}</li>`;
+  if(m.played&&seen)return `<li class="crr tap${m.me?' me':''}" data-uid="${esc(m.uid)}" role="button" tabindex="0" aria-expanded="false">${rowIn(m)}</li>`;
+  return `<li class="crr${m.me?' me':''}${m.played?'':' wait'}">${rowIn(m)}</li>`}).join('')}</ol>${all||!sailed?'':`<p class="crhint">${seen?'Tap a name to see their answers.':'Finish today’s voyage to see everyone’s answers.'}</p>`}`;
+ L.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>crewAct(e.dataset.c,e));
+ L.querySelectorAll('.crr.tap').forEach(e=>{const go=()=>toggleAns(e,ms.find(m=>m.uid===e.dataset.uid));e.onclick=go;e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();go()}}})}
+function rowIn(m,all){const dot=c=>`<i class="crd ${c==='o'?'ok':c==='m'?'miss':c==='p'?'pass':''}"></i>`,ri=rankIdx(Math.max(0,m.xp||0));
+ return `<span class="crk">${m.rk||''}</span><span class="crn"><span class="crnm">${esc(m.name)}${m.me?' <em>you</em>':''}</span><small class="crlv">${esc(RANKS[ri].ship)} · ${all?`ship ${ri+1} of ${RANKS.length}`:`${(m.xp||0).toLocaleString()} leagues`}</small></span>`
+  +(all?`<span class="crm"></span><b class="crs">${(m.xp||0).toLocaleString()}</b>`:m.played?`<span class="crm" aria-label="${(m.o.match(/o/g)||[]).length} of 5 right">${[...m.o.padEnd(5,'-')].map(dot).join('')}</span><b class="crs">${m.today}</b>`:`<span class="crw">not yet</span>`)
+  +`<span class="crst" aria-label="${m.streak}-day streak">${m.streak?FLAME+m.streak:''}</span>`}
+/* tap a friend (once you've finished today) to see what they typed, with the right answer beside their misses */
+async function toggleAns(li,m){if(!m)return;const open=!li.classList.contains('open');li.classList.toggle('open',open);li.setAttribute('aria-expanded',String(open));let box=li.querySelector('.cra');
+ if(!open){if(box)box.remove();return}
+ if(!box){box=document.createElement('div');box.className='cra';li.appendChild(box)}box.innerHTML='<p class="crafine">Loading…</p>';
+ const d=dayNum(),cid=CREWV.tab,h=(P.hist||{})[d];let a=null;
+ try{a=m.me&&h?{a:h.v||[],o:h.o,c:h.c==null?-1:h.c}:await getAnswers(cid,m.uid,d)}catch(e){a=null}
+ if(!li.classList.contains('open'))return;
+ if(!a){box.innerHTML='<p class="crafine">Their answers will show here once they next open Meridian.</p>';return}
+ const qs=G.day===d?G.qs:null,M={o:['ok','right'],m:['miss','wrong'],p:['pass','gave up']};
+ box.innerHTML=`<ol class="cral">${[0,1,2,3,4].map(i=>{const c=(a.o||'')[i],k=M[c]||M.m,t=String((a.a||[])[i]||'').trim();
+  return `<li><i class="crd ${k[0]}" aria-label="${k[1]}"></i><span class="cran">${i+1}</span><span class="crat">${t?esc(t):`<em>${c==='p'?'gave up':'no answer'}</em>`}${a.c===i?' <small>with clue</small>':''}</span>${qs&&k[0]!=='ok'?`<span class="crac"><small>Answer</small>${esc(qs[i].ans)}</span>`:''}</li>`}).join('')}</ol>`}
 async function crewAct(a,el){const b=$('#crewBody');
  try{
  if(a==='signin'){await fbSignIn();return}
@@ -2423,7 +2458,7 @@ function openLog(){const r=routeFor(G.day),br=bearing(G.from,G.dest),a=annFor(da
  modal('#mLog',true)}
 
 /* ---- menu, about, privacy, feedback and reports ---- */
-const MAIL='play.meridian@gmail.com',VER='v65';
+const MAIL='play.meridian@gmail.com',VER='v66';
 const MI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IMGIC=MI('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>');const MAPIC=MI('<path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/>'),LISTIC=MI('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>');
 const MICONS={home:MI('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),help:MI('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 3.6"/><path d="M12 16.8v.2"/>'),
@@ -2460,7 +2495,7 @@ function openAbout(){$('#infoBody').innerHTML=`<h2>About Meridian</h2>
 function openPrivacy(){const own=OWN&&FBCFG;$('#infoBody').innerHTML=`<h2>Privacy</h2>
  <p class="lead">No ads, no trackers.${own?' Signing in is optional.':''}</p><ul class="info">
  <li>Your progress, streak, practice deck and settings are stored in this browser, on this device.${own?' If you sign in with Google, your progress, practice deck, the name you pick for boards, and your Google name and email are kept in our database (Google Firebase) so they follow you to other devices. Delete them any time: Menu, then Delete my saved progress. If someone else signs in on this device, your progress is set aside on it for when you sign in again.':' Clearing site data or switching devices starts you fresh.'}</li>
- ${own?`<li>Friends boards: the people on a board you join see the name you pick, your leagues and right or wrong marks for your last two days played, your streak and your total leagues. Leave a board to remove your entry.</li>
+ ${own?`<li>Friends boards: the people on a board you join see the name you pick, your leagues and right or wrong marks for your last two days played, your streak and your total leagues. Once they've finished the same day, they can also see the answers you typed. Leave a board to remove your entry.</li>
  <li>When anyone finishes a voyage, a counter for that day goes up by one. It is one number per day and says nothing about who played.</li>
  <li>Feedback and reports go to our database. Add your email only if you want a reply.</li>
  <li>Fonts come from Google Fonts and sign-in runs through Google, so Google sees your IP address, as with any website. The site is hosted on GitHub Pages, which keeps standard visit logs.</li>`

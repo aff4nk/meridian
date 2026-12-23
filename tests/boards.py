@@ -23,6 +23,7 @@ store['crews/%s/members/u3']={name:'Preeti',day:d,today:55,streak:2,xp:190,o:'oo
 store['crews/%s/members/u4']={name:'Alap',day:d-1,today:70,streak:6,xp:600,o:'ooooo'};
 store['crews/%s/members/u5']={name:'Kiran',day:d+1,today:40,streak:3,xp:100,o:'oommm',pday:d,ptoday:70,po:'ooomm'};
 store['crews/%s/members/u6']={name:'Zed',day:d,today:0,streak:1,xp:20,o:''};
+store['crews/%s/answers/u2_'+d]={uid:'u2',day:d,a:['Paris','Nile','Andes','Atlantis','Lima'],o:'ooomo',c:-1};
 const set0=F.setDoc;F.setDoc=async(r,d,o)=>{if(window.__oldRules&&d&&'pday' in d){const e=new Error('denied');e.code='permission-denied';throw e}return set0(r,d,o)};})()""".replace('%s', CREW)
 
 def route(rt):
@@ -60,6 +61,7 @@ with sync_playwright() as p:
     rows = pg.evaluate("[...document.querySelectorAll('#crList .crr')].map(e=>e.querySelector('.crnm').childNodes[0].textContent.trim()+':'+((e.querySelector('.crs')||{}).textContent||'-'))")
     ok('a friend already on the next day still shows today\'s score', 'Kiran:70' in rows and rows.index('Kiran:70') == 1, str(rows))
     ok('an entry with no answers today is not yet', 'Zed:-' in rows, str(rows))
+    ok('answers are locked until you finish today', pg.evaluate("document.querySelectorAll('#crList .crr.tap').length") == 0 and 'Finish today' in pg.evaluate("document.getElementById('crList').innerText"))
     ok('my entry is on the board', pg.evaluate("!!window.__db['crews/%s/members/me']" % CREW))
     pg.screenshot(path=f'{OUT}/board_3_board.png')
     # finish the day: 4 right
@@ -70,6 +72,19 @@ with sync_playwright() as p:
     ok('day counted once', pg.evaluate("(window.__db['stats/'+dayNum()]||{}).n") == 1)
     line = pg.evaluate("(document.querySelector('#crln .sl1')||{}).innerText||''")
     ok('result line shows my place', 'hunties' in line and 'of 4 so far' in line, line)
+    a = pg.evaluate("window.__db['crews/%s/answers/me_'+dayNum()]" % CREW)
+    ok('my typed answers are shared with the board', a and a['o'] == 'oomoo' and a['a'][2] == pg.evaluate('G.qs[2].ans') and len(a['a']) == 5, str(a))
+    pg.evaluate("openCrews()"); pg.wait_for_timeout(900)
+    ok('after finishing, friends who sailed can be tapped', pg.evaluate("document.querySelectorAll('#crList .crr.tap').length") >= 2 and 'Tap a name' in pg.evaluate("document.getElementById('crList').innerText"))
+    pg.evaluate("[...document.querySelectorAll('#crList .crr.tap')].find(e=>e.innerText.includes('Annie')).click()"); pg.wait_for_timeout(600)
+    t = pg.evaluate("(document.querySelector('#crList .crr.open .cra')||{}).innerText||''")
+    ok('tapping Annie shows what she typed, with the answer beside her miss', 'Paris' in t and 'Atlantis' in t and pg.evaluate("G.qs[3].ans") in t, t)
+    pg.screenshot(path=f'{OUT}/board_answers.png')
+    pg.evaluate("[...document.querySelectorAll('#crList .crr.tap')].find(e=>e.innerText.includes('Annie')).click()"); pg.wait_for_timeout(300)
+    ok('tapping again closes it', not pg.evaluate("!!document.querySelector('#crList .crr.open')"))
+    pg.evaluate("[...document.querySelectorAll('#crList .crr.tap')].find(e=>e.innerText.includes('Kiran')).click()"); pg.wait_for_timeout(600)
+    ok('a friend whose answers aren\'t saved yet gets a note', 'next open' in pg.evaluate("(document.querySelector('#crList .crr.open .cra')||{}).innerText||''"))
+    pg.evaluate("document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'))")
     # the next morning in my time zone: my entry keeps yesterday's result for friends still on yesterday
     pg.evaluate("DOFF+=1;crewPostAll()"); pg.wait_for_timeout(500)
     me2 = pg.evaluate("window.__db['crews/%s/members/me']" % CREW)
