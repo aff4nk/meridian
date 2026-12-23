@@ -71,6 +71,9 @@ Visual checks: `python3 tests/mapgal.py tests/out/maps.png 6,7,8 402x230 mid2,en
 
 - Name: Meridian. Score unit: **leagues** (never XP or points). No "№". No "+N" score graphics on reveals.
 - Answers are always typed. Clues never give letter hints. Questions never repeat. Merciful grading.
+- Every question has a clock (`TLIM`: 30, 30, 45, 45, 60 seconds). It starts once the question is on screen, keeps
+  running if the player leaves or reloads (anti-cheat), and at zero whatever is typed is graded as the answer
+  (otherwise "Time's up", a miss). The total time shows on the result screen only: not on boards or in shares.
 - At most 2 country answers a day; five distinct categories a day.
 - Most common English names (Río de la Plata, not River Plate).
 - No emoji drawn in the UI (share text may use emoji). No white flag icon anywhere.

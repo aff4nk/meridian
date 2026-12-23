@@ -19,3 +19,4 @@ for s in 402x874 1280x800; do python3 tests/boards.py $s | grep FAILS; done  # f
 python3 tests/devices.py | grep FAILS   # one account on two devices: a finished day shows everywhere, counted once
 python3 tests/motion.py | grep FAILS   # Reduce Motion on, or animations skipped: nothing stays invisible
 python3 tests/scenarios.py | grep FAILS   # midnight with the tab open, two tabs, shared device, travel, board limit
+python3 tests/clock.py | grep FAILS   # the question clock: starts on screen, runs while away or reloaded, at zero your typed answer counts

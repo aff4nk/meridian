@@ -1188,6 +1188,11 @@ p,dd,li,.tipbox p,.shipln .sl1{text-wrap:pretty}h1,h2,h3,.rhd{text-wrap:balance}
  .dknav{margin-top:10px}
 }
 @keyframes sheetpop{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+/* v63: the question clock */
+.qclk{display:inline-flex;align-items:center;gap:6px;flex:none;font:700 14px var(--body);color:var(--cream);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.qclk svg{width:18px;height:18px;transform:rotate(-90deg)}.qclk circle{fill:none;stroke-width:2.6}
+.qclk .tr{stroke:rgba(241,232,211,.16)}.qclk .tf{stroke:var(--brass);stroke-dasharray:1;stroke-dashoffset:0;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.qclk.low{color:#ffb37a}.qclk.low .tf{stroke:#ffb37a}.qclk.out{color:#ff8b7a}.qclk.out .tf{stroke:#e8695b}
 /* v56: friends boards */
 .crp{margin:2px 0 14px;color:#d7e0e8;font-size:15px;line-height:1.5}
 .crfine{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--mist);text-align:center}
@@ -1642,8 +1647,8 @@ function destForOld(day,qs){const txt=qs.map(q=>keyOf(q.q)).join(' '),ans=qs.map
 function dateStr(){return dayDate().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'UTC'})}
 let G=null,view='home',timer=null,msg='';
 function load(){const day=dayNum(),s=ls.get(KD),qs0=pickDaily(day),sig=qs0.map(q=>q.ans).join('|'),ok=s&&s.day===day&&(s.sig?s.sig===sig:day!==6);
-G={day,qs:qs0,dest:destFor(day,qs0),from:routeFor(day).from,res:ok?s.res.map(r=>r&&r.o==='half'?Object.assign({},r,{o:'ok'}):r):[0,1,2,3,4].map(()=>({done:false})),rec:ok&&!!s.rec,sum:ok?s.sum:null,clue:ok&&s.clue!=null?s.clue:null,arr:ok&&!!(s.arr||s.tow),nudge:ok&&s.nudge||{},intro:ok&&!!s.intro};G.idx=G.res.findIndex(r=>!r.done);if(G.idx<0)G.idx=5;adoptDay()}
-const save=()=>ls.set(KD,{day:G.day,sig:G.qs.map(q=>q.ans).join('|'),res:G.res,rec:G.rec,sum:G.sum,clue:G.clue,arr:G.arr,nudge:G.nudge,intro:G.intro});
+G={day,qs:qs0,dest:destFor(day,qs0),from:routeFor(day).from,res:ok?s.res.map(r=>r&&r.o==='half'?Object.assign({},r,{o:'ok'}):r):[0,1,2,3,4].map(()=>({done:false})),rec:ok&&!!s.rec,sum:ok?s.sum:null,clue:ok&&s.clue!=null?s.clue:null,arr:ok&&!!(s.arr||s.tow),nudge:ok&&s.nudge||{},intro:ok&&!!s.intro,qt:ok&&s.qt||{}};G.idx=G.res.findIndex(r=>!r.done);if(G.idx<0)G.idx=5;adoptDay()}
+const save=()=>ls.set(KD,{day:G.day,sig:G.qs.map(q=>q.ans).join('|'),res:G.res,rec:G.rec,sum:G.sum,clue:G.clue,arr:G.arr,nudge:G.nudge,intro:G.intro,qt:G.qt||{}});
 const allDone=()=>G.res.every(r=>r.done);
 /* Today already finished on another device (it arrives with your synced progress): show that result here
    instead of asking the questions again, so the day can't be played or counted twice. */
@@ -2070,16 +2075,17 @@ const clueBox=q=>`<div class="cluebox" role="note"><span class="mono">Clue</span
 function play(){if(G.idx>=5){view='done';return render()}const i=(G.look!=null&&G.look<G.idx)?G.look:G.idx;
  const q=G.qs[i],r=G.res[i],L=q.L,rk=RANKS[L-1],left=MAXPASS-G.res.filter(x=>x.o==='pass').length;
  const ro=r.o==='half'?'ok':r.o,sg=G.sug&&G.sug.i===i?G.sug:null;
- const res=r.done?`<div class="res ${ro}" role="status"><h3 class="rhd">${ro==='ok'?PRAISE[(G.day*5+i)%PRAISE.length]:ro==='miss'?'Not quite':'Here\'s the answer'}</h3><div class="rans"><span class="ralab">The answer</span><b class="raval">${esc(q.ans)}</b></div>${ro==='miss'&&r.v?`<p class="yours">You wrote ${esc(r.v)}</p>`:ro==='ok'&&r.v&&keyOf(r.v)!==keyOf(q.ans)?`<p class="yours">You wrote ${esc(r.v)}. That counts.</p>`:''}<p class="rf">${esc(q.f)}</p><button class="btn" id="nx">${i<G.idx?(i+1>=G.idx?'Back to current':'Next'):i===4?'See result':'Next question'}</button>${ro==='miss'&&r.v?'<button class="link rep quiet" type="button" id="rpq">Should your answer count?</button>':''}</div>`
+ const res=r.done?`<div class="res ${ro}" role="status"><h3 class="rhd">${ro==='ok'?PRAISE[(G.day*5+i)%PRAISE.length]:ro==='miss'?(r.time&&!r.v?'Time’s up':'Not quite'):'Here\'s the answer'}</h3><div class="rans"><span class="ralab">The answer</span><b class="raval">${esc(q.ans)}</b></div>${ro==='miss'&&r.v?`<p class="yours">You wrote ${esc(r.v)}</p>`:ro==='ok'&&r.v&&keyOf(r.v)!==keyOf(q.ans)?`<p class="yours">You wrote ${esc(r.v)}. That counts.</p>`:''}<p class="rf">${esc(q.f)}</p><button class="btn" id="nx">${i<G.idx?(i+1>=G.idx?'Back to current':'Next'):i===4?'See result':'Next question'}</button>${ro==='miss'&&r.v?'<button class="link rep quiet" type="button" id="rpq">Should your answer count?</button>':''}</div>`
  :G.gu===i?`<div class="gupp" role="alertdialog" aria-label="Show the answer?"><h3>Show the answer?</h3><p>This question earns no leagues and your ship stays put.</p><div class="acts2"><button type="button" class="btn" id="gyes">Show answer</button><button type="button" class="btn ghost" id="gno">Keep trying</button></div></div>`
  :sg?`<div class="dym" role="alertdialog" aria-label="Did you mean"><span class="mono">Check your spelling</span><p>Did you mean <b>${esc(sg.s)}</b>?</p><div class="acts2"><button type="button" class="btn" id="dyY">Yes, that's it</button><button type="button" class="btn ghost" id="dyN">No</button></div><div class="mono dymy">You typed: ${esc(sg.v)}</div></div>`:`<form id="f" autocomplete="off"><input type="text" id="g" placeholder="Type your answer" autocapitalize="words" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Your answer"><div class="toast" id="toast" role="alert">${esc(msg)}</div><div class="acts one"><button class="btn" type="submit">Answer</button></div><div class="acts2${G.clue==null?'':' solo'}">${G.clue==null?`<button type="button" class="btn ghost hb" id="clb">${CLUEIC}<span>Clue</span><em>half leagues</em></button>`:''}<button type="button" class="btn ghost hb" id="gup">${FLAGIC}<span>Give up</span></button></div>${i===0&&!P.played&&!P.tips.q1?'<p class="q1tip">Leagues are your score: up to 100 a day, and they add up to bigger ships.</p>':''}</form>`;
- $('#app').innerHTML=`<div class="card q-card" style="--c:${CATC[q.c]}"><div class="qtop"><span class="mono">Question ${i+1} of 5 · ${worth(i,G.clue===i)} leagues${i<G.idx?' · review':''}</span></div>
+ const live=!r.done&&i===G.idx;
+ $('#app').innerHTML=`<div class="card q-card" style="--c:${CATC[q.c]}"><div class="qtop"><span class="mono">Question ${i+1} of 5 · ${worth(i,G.clue===i)} leagues${i<G.idx?' · review':''}</span>${live?`<span class="qclk" id="qclk" role="timer" aria-label="Time left"><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="tr" cx="10" cy="10" r="8"/><circle class="tf" cx="10" cy="10" r="8" pathLength="1"/></svg><b>${clk(qLeft(i))}</b></span>`:''}</div>
  <div class="chiprow"><span class="chip">${ico(q.c)}${CATS[q.c].n}</span></div><h2 class="q">${esc(q.q)}</h2>${G.clue===i?clueBox(q):''}
  ${res}</div>`;
  {const gu=$('#gup');if(gu)gu.onclick=()=>{const g=$('#g');G.held=g?g.value:'';G.gu=i;render();const y=$('#gyes');if(y&&FINE)y.focus({preventScroll:true})}}
  {const y=$('#gyes');if(y){y.onclick=()=>{G.gu=null;G.held='';answer(null)};$('#gno').onclick=()=>{G.gu=null;render();const g=$('#g');if(g){g.value=G.held||'';G.held='';g.focus({preventScroll:true})}}}}
  {const cb=$('#clb');if(cb&&G.clue==null)cb.onclick=()=>{G.clue=i;save();srSay('Clue: '+q.cl);render();const g=$('#g');if(g&&FINE)g.focus({preventScroll:true})}}
- msg='';
+ msg='';if(live)qTick();
  if(r.done){$('#nx').onclick=()=>{if(i<G.idx){G.look=i+1>=G.idx?null:i+1;render();return}G.look=null;G.idx=i+1;if(G.idx>=5){finish();view='done'}save();render()};if(FINE)$('#nx').focus({preventScroll:true})}
  if(r.done||G.gu===i||sg)setTimeout(()=>{const n=$('#nx')||$('#gno')||$('#dyN');if(!n)return;const nb=n.getBoundingClientRect().bottom;if(nb>innerHeight-12)scrollTo({top:scrollY+nb-innerHeight+16,behavior:'smooth'})},r.done?420:60)
  {const b=$('#rpq');if(b)b.onclick=()=>openReport({q,i,v:r.v})}
@@ -2087,6 +2093,20 @@ function play(){if(G.idx>=5){view='done';return render()}const i=(G.look!=null&&
  else{$('#f').onsubmit=e=>{e.preventDefault();answer($('#g').value.trim())};const g=$('#g');if(G.keep){g.value=G.keep;G.keep=null;g.classList.add('nudged')}if(FINE)g.focus({preventScroll:true});
   g.addEventListener('focus',()=>{if(FINE)return;document.body.classList.add('typing');scrollTo({top:0,behavior:'instant'});[60,300,650].forEach(t=>setTimeout(()=>{if(document.activeElement===g)fitTyping()},t))});
   g.addEventListener('blur',()=>setTimeout(()=>document.body.classList.remove('typing'),200))}}
+/* ---- the clock: 30 seconds for questions 1 and 2, 45 for 3 and 4, 60 for 5. It starts once the question is on screen,
+   keeps running if you leave the app (so looking answers up costs time), and at zero whatever you've typed is your answer. ---- */
+const TLIM=[30,30,45,45,60];
+const qLeft=i=>G.qt&&G.qt[i]?TLIM[i]*1000-(Date.now()-G.qt[i]):TLIM[i]*1000;
+const clk=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function qTick(){if(view!=='play'||!G||G.idx>=5)return;const i=G.idx,r=G.res[i];if(!r||r.done)return;
+ if(!G.qt||!G.qt[i]){if(!$('#qclk')||$('#splash')||document.querySelector('.modal.on')||document.hidden)return;G.qt=Object.assign({},G.qt||{},{[i]:Date.now()});save()}
+ const ms=qLeft(i),el=$('#qclk');
+ if(el){el.querySelector('b').textContent=clk(ms);el.querySelector('.tf').style.strokeDashoffset=String(1-Math.max(0,Math.min(1,ms/(TLIM[i]*1000))));el.classList.toggle('low',ms<=10000);el.classList.toggle('out',ms<=5000)}
+ if(ms<=10000&&G.said10!==i+1&&ms>0){G.said10=i+1;srSay('10 seconds left')}
+ if(ms<=0)timeUp(i)}
+function timeUp(i){if(G.res[i].done)return;const g=$('#g'),v=g&&G.gu!==i?g.value.trim():'';G.gu=null;G.sug=null;G.look=null;
+ let gw=v&&letters(v)?gradeWhy(v,G.qs[i]):{o:'miss'};if(gw.o==='near')gw={o:'miss'};answer(v,Object.assign({},gw,{time:true}))}
+{const t=setInterval(qTick,250);if(t&&t.unref)t.unref()}
 const KDK='meridian.deck';
 /* a card you remove is remembered (P.dkx, synced), so another device's copy can't bring it back; missing it again later re-adds it */
 function deck(){const d=ls.get(KDK),x=(P&&P.dkx)||{};return Array.isArray(d)?d.filter(c=>QS.some(q=>q.ans===c.a)&&!(x[c.a]>(c.t||0))):[]}
@@ -2104,10 +2124,10 @@ function openDeck(){let d=deck(),k=0,st=null,typed='';const draw=()=>{d=deck();c
  draw();modal('#mDeck',true)}
 function answer(v,force){const i=G.idx,q=G.qs[i];if(!q||G.res[i].done)return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
  if(v===null&&G.res.filter(x=>x.o==='pass').length>=MAXPASS)return;
- if(v!==null&&!letters(v)){const t=$('#toast'),f=$('#g');t.textContent='Type an answer first.';f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');return}
+ if(v!==null&&!letters(v)&&!(force&&force.time)){const t=$('#toast'),f=$('#g');t.textContent='Type an answer first.';f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');return}
  let gw=v===null?{o:'pass'}:force||gradeWhy(v,q);
  if(gw.o==='near'){G.nudge=G.nudge||{};if(!G.nudge[i]){G.nudge[i]=gw.kind;save();G.keep=v;msg=gw.kind==='spell'?'So close. Check your spelling. One more try.':'Close! Be more specific. One more try.';render();srSay(msg);try{SFX.half()}catch(e){}return}gw={o:'miss'}}
- G.sug=null;G.keep=null;MAPON=false;const o=gw.o,x=gainOf(o,i,G.clue===i);if(i===0&&!P.tips.q1){P.tips.q1=1;ls.set(KP,P)}G.res[i]={done:true,o,v:v||'',x,fix:!!gw.fix};if(o==='miss'||o==='pass')deckAdd(q);save();render();animateScene(o,x);srSay(`${{ok:'Correct',half:'Correct',miss:'Not quite',pass:''}[o]}${o==='pass'?'':'. '}The answer is ${q.ans}.`);SFX[o]();buzz(o==='ok'?[25]:o==='miss'?[60,40,60]:o==='half'?[30]:[15])}
+ G.sug=null;G.keep=null;MAPON=false;const o=gw.o,x=gainOf(o,i,G.clue===i);if(i===0&&!P.tips.q1){P.tips.q1=1;ls.set(KP,P)}G.res[i]={done:true,o,v:v||'',x,fix:!!gw.fix};if(gw.time)G.res[i].time=true;if(G.qt&&G.qt[i])G.res[i].ms=Math.min(TLIM[i]*1000,Date.now()-G.qt[i]);if(o==='miss'||o==='pass')deckAdd(q);save();render();animateScene(o,x);srSay(`${gw.time&&o==='miss'?'Time’s up':{ok:'Correct',half:'Correct',miss:'Not quite',pass:''}[o]}${o==='pass'?'':'. '}The answer is ${q.ans}.`);SFX[o]();buzz(o==='ok'?[25]:o==='miss'?[60,40,60]:o==='half'?[30]:[15])}
 /* ---- own site only: Google sign-in, progress that follows you, reports that send themselves ---- */
 let FB=null;
 async function fbInit(){if(FB)return FB;if(!OWN||!FBCFG)return null;try{const B='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -2289,7 +2309,7 @@ function tipsFor(up){const t=[];if(!P.tips.lg){t.push("Today's leagues add to yo
 function done(){MAPON=false;if(!G.sum)finish();lookReady();endScene(!!G.fresh);setTimeout(()=>prepCard().catch(()=>{}),250);const s=G.sum,up=s.after>s.before,E=endInfo(),cs=curStreak(),t=routeFor(G.day+1),sc=dayScore(),nx=RANKS[s.after+1],tips=G.fresh?tipsFor(up):[];
  $('#app').innerHTML=`<div class="card final"><div class="fsum"><div class="fA">
  <div class="endh ${E.o.id}"><div><h1>${esc(E.o.s)}</h1><p class="endp">${esc(E.head)}</p></div></div>
- <div class="ends"><span><b>${E.n}</b> of 5 right</span><span><b>${sc.e}</b> of 100 leagues</span>${cs>1?`<span class="strk in">${FLAME}<span><b>${cs}</b>-day streak</span></span>`:''}</div>
+ <div class="ends"><span><b>${E.n}</b> of 5 right</span><span><b>${sc.e}</b> of 100 leagues</span>${G.res.every(r=>r.ms!=null)?`<span><b>${clk(G.res.reduce((a,r)=>a+r.ms,0))}</b> on the clock</span>`:''}${cs>1?`<span class="strk in">${FLAME}<span><b>${cs}</b>-day streak</span></span>`:''}</div>
  ${up||s.perfect?`<div class="up">${[up?`New ship: ${RANKS[s.after].ship}`:'',s.perfect?'Perfect day':''].filter(Boolean).join(' · ')}</div>`:''}
  <button class="btn" id="cp">${CANSHARE?'Share':'Copy result'}</button>
  <div class="dlinks three"><button class="dl" type="button" id="dRev">${LISTIC}<span>Answers</span></button><button class="dl" type="button" id="dMap">${MAPIC}<span>Voyage</span></button><button class="dl" type="button" id="shr">${IMGIC}<span>Score card</span></button></div></div><div class="fB">
@@ -2395,7 +2415,7 @@ function openLog(){const r=routeFor(G.day),br=bearing(G.from,G.dest),a=annFor(da
  modal('#mLog',true)}
 
 /* ---- menu, about, privacy, feedback and reports ---- */
-const MAIL='play.meridian@gmail.com',VER='v62';
+const MAIL='play.meridian@gmail.com',VER='v63';
 const MI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IMGIC=MI('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>');const MAPIC=MI('<path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/>'),LISTIC=MI('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>');
 const MICONS={home:MI('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),help:MI('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 3.6"/><path d="M12 16.8v.2"/>'),
@@ -2474,13 +2494,14 @@ function openReport(o){const SENDS=OWN&&!!FBCFG,q=o&&o.q,key=q?'q'+QS.indexOf(q)
 const HELPIC={ok:MI('<path d="M12 3v14"/><path d="M13.6 4.6l6 10h-6z"/><path d="M3.6 17.4h16.8l-2.8 3.4H6.4z"/>'),dym:MI('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 3.6"/><path d="M12 16.8v.2"/>'),again:MI('<path d="M4 12a8 8 0 0113.7-5.6L20 8.7"/><path d="M20 4v4.7h-4.7"/><path d="M20 12a8 8 0 01-13.7 5.6L4 15.3"/><path d="M4 20v-4.7h4.7"/>')};
 function openHelp(layer){ls.set(KS,1);$('#helpBody').innerHTML=layer===2?`<h2>Scoring, ships and streaks</h2><dl class="hrules">
  <dt>Leagues</dt><dd>Questions 1 to 5 are worth 10, 15, 20, 25 and 30 leagues, so a perfect day is 100. The clue halves a question. Today's leagues are the score you share.</dd>
+ <dt>The clock</dt><dd>30 seconds for questions 1 and 2, 45 for 3 and 4, and 60 for 5. It keeps running if you leave the app, and when it runs out, whatever you've typed is your answer.</dd>
  <dt>What counts</dt><dd>Other names, plurals, -ism forms (Shintoism for Shinto), accents and typos all count.</dd>
  <dt>Give up</dt><dd>Shows the answer. It earns nothing, the same as a wrong answer.</dd>
  <dt>Endings</dt><dd>5 right: Smooth sailing. 4: Safe in port. 3: Battered but home. 2: Blown off course. 1: Run aground. 0: Lost at sea.</dd>
  <dt>Ships</dt><dd>Your leagues also add up across days and never go down. At 250, 750, 1,600, 3,000 and 6,000 your ship grows.</dd>
  <dt>Streak</dt><dd>Finish all five questions on days in a row; any score counts. Miss a day and it starts again at 1.</dd></dl>
  <div class="acts2"><button class="btn ghost" type="button" id="hBack">Back</button><button class="btn" data-close type="button">Got it</button></div>`
- :`<h2>How to play</h2><p class="hlead">Five questions a day, worth up to 100 leagues. Later questions are worth more.</p>
+ :`<h2>How to play</h2><p class="hlead">Five timed questions a day, worth up to 100 leagues. Later ones are worth more.</p>
  <div class="hlab mono">What counts</div><ul class="hex">
  <li>${HELPIC.ok}<span><b>Bombay</b> counts for <b>Mumbai</b>. So do typos and plurals.</span></li></ul>
  <div class="hlab mono">What gets one more try</div><ul class="hex">
