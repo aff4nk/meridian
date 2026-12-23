@@ -1193,6 +1193,15 @@ p,dd,li,.tipbox p,.shipln .sl1{text-wrap:pretty}h1,h2,h3,.rhd{text-wrap:balance}
 .qclk svg{width:18px;height:18px;transform:rotate(-90deg)}.qclk circle{fill:none;stroke-width:2.6}
 .qclk .tr{stroke:rgba(241,232,211,.16)}.qclk .tf{stroke:var(--brass);stroke-dasharray:1;stroke-dashoffset:0;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
 .qclk.low{color:#ffb37a}.qclk.low .tf{stroke:#ffb37a}.qclk.out{color:#ff8b7a}.qclk.out .tf{stroke:#e8695b}
+/* phones and tablets: the clock sits at the right end of the "Question 1 of 5" line */
+.q-card.timed{position:relative}.q-card.timed .qtop{padding-right:64px}
+.qclkw{position:absolute;top:13px;right:16px;display:flex;align-items:center;min-height:20px}.qclkl{display:none}
+@media (max-width:700px){.qclkw{top:11px}}
+/* wide screens: its own row at the top of the answer column, with room around it */
+@media (min-width:1100px){.q-card.timed .qtop{padding-right:0}
+ .q-card>.qclkw{position:static;grid-column:2;grid-row:2;display:flex;justify-content:space-between;align-items:center;margin:6px 0 18px;padding:0 2px 14px;border-bottom:1px solid var(--line)}
+ .qclkl{display:block}.q-card .qclk{font-size:17px;gap:8px}.q-card .qclk svg{width:22px;height:22px}
+ .q-card.timed>#f{grid-row:3/span 3;align-self:start}}
 /* v56: friends boards */
 .crp{margin:2px 0 14px;color:#d7e0e8;font-size:15px;line-height:1.5}
 .crfine{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--mist);text-align:center}
@@ -2079,7 +2088,7 @@ function play(){if(G.idx>=5){view='done';return render()}const i=(G.look!=null&&
  :G.gu===i?`<div class="gupp" role="alertdialog" aria-label="Show the answer?"><h3>Show the answer?</h3><p>This question earns no leagues and your ship stays put.</p><div class="acts2"><button type="button" class="btn" id="gyes">Show answer</button><button type="button" class="btn ghost" id="gno">Keep trying</button></div></div>`
  :sg?`<div class="dym" role="alertdialog" aria-label="Did you mean"><span class="mono">Check your spelling</span><p>Did you mean <b>${esc(sg.s)}</b>?</p><div class="acts2"><button type="button" class="btn" id="dyY">Yes, that's it</button><button type="button" class="btn ghost" id="dyN">No</button></div><div class="mono dymy">You typed: ${esc(sg.v)}</div></div>`:`<form id="f" autocomplete="off"><input type="text" id="g" placeholder="Type your answer" autocapitalize="words" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Your answer"><div class="toast" id="toast" role="alert">${esc(msg)}</div><div class="acts one"><button class="btn" type="submit">Answer</button></div><div class="acts2${G.clue==null?'':' solo'}">${G.clue==null?`<button type="button" class="btn ghost hb" id="clb">${CLUEIC}<span>Clue</span><em>half leagues</em></button>`:''}<button type="button" class="btn ghost hb" id="gup">${FLAGIC}<span>Give up</span></button></div>${i===0&&!P.played&&!P.tips.q1?'<p class="q1tip">Leagues are your score: up to 100 a day, and they add up to bigger ships.</p>':''}</form>`;
  const live=!r.done&&i===G.idx;
- $('#app').innerHTML=`<div class="card q-card" style="--c:${CATC[q.c]}"><div class="qtop"><span class="mono">Question ${i+1} of 5 · ${worth(i,G.clue===i)} leagues${i<G.idx?' · review':''}</span>${live?`<span class="qclk" id="qclk" role="timer" aria-label="Time left"><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="tr" cx="10" cy="10" r="8"/><circle class="tf" cx="10" cy="10" r="8" pathLength="1"/></svg><b>${clk(qLeft(i))}</b></span>`:''}</div>
+ $('#app').innerHTML=`<div class="card q-card${live?' timed':''}" style="--c:${CATC[q.c]}"><div class="qtop"><span class="mono">Question ${i+1} of 5 · ${worth(i,G.clue===i)} leagues${i<G.idx?' · review':''}</span></div>${live?`<div class="qclkw"><span class="qclkl mono">Time left</span><span class="qclk" id="qclk" role="timer" aria-label="Time left"><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="tr" cx="10" cy="10" r="8"/><circle class="tf" cx="10" cy="10" r="8" pathLength="1"/></svg><b>${clk(qLeft(i))}</b></span></div>`:''}
  <div class="chiprow"><span class="chip">${ico(q.c)}${CATS[q.c].n}</span></div><h2 class="q">${esc(q.q)}</h2>${G.clue===i?clueBox(q):''}
  ${res}</div>`;
  {const gu=$('#gup');if(gu)gu.onclick=()=>{const g=$('#g');G.held=g?g.value:'';G.gu=i;render();const y=$('#gyes');if(y&&FINE)y.focus({preventScroll:true})}}
@@ -2415,7 +2424,7 @@ function openLog(){const r=routeFor(G.day),br=bearing(G.from,G.dest),a=annFor(da
  modal('#mLog',true)}
 
 /* ---- menu, about, privacy, feedback and reports ---- */
-const MAIL='play.meridian@gmail.com',VER='v63';
+const MAIL='play.meridian@gmail.com',VER='v64';
 const MI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IMGIC=MI('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>');const MAPIC=MI('<path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/>'),LISTIC=MI('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>');
 const MICONS={home:MI('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),help:MI('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 3.6"/><path d="M12 16.8v.2"/>'),
